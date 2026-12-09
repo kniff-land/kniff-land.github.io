@@ -1,8 +1,9 @@
 """Da modello dati a HTML (Jinja2) e da HTML a PDF.
 
-Due motori PDF intercambiabili (impostazione `motore_pdf` in stampa.yaml):
-  - chromium   : usa Playwright + Chromium. Consigliato su Windows (si installa con pip).
-  - weasyprint : alternativa pura Python (su Windows richiede GTK/Pango).
+Tre motori PDF intercambiabili (impostazione `motore_pdf` in stampa.yaml):
+  - browser    : usa Microsoft Edge o Google Chrome gia' installati (predefinito, nessuna installazione).
+  - chromium   : usa Playwright + Chromium scaricato a parte.
+  - weasyprint : alternativa Python (su Windows richiede GTK/Pango).
 """
 from __future__ import annotations
 
@@ -144,11 +145,86 @@ class MotoreWeasyPrint:
         pass
 
 
-def crea_motore(nome: str, chromium: str | None = None):
-    nome = (nome or "chromium").lower()
+class MotoreBrowser:
+    """Usa il browser gia' installato sul PC (Microsoft Edge o Google Chrome) da riga
+    di comando, in modalita' invisibile. Non installa nessun programma aggiuntivo:
+    e' il motore consigliato su Windows 11 con "Controllo intelligente delle app"."""
+
+    PERCORSI = [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    ]
+
+    def __init__(self, eseguibile: str | None = None):
+        import shutil
+        import tempfile
+        candidati = [eseguibile, os.environ.get("BOLLETTE_BROWSER"), os.environ.get("BOLLETTE_CHROMIUM")]
+        candidati += self.PERCORSI
+        candidati += [shutil.which(n) for n in ("msedge", "microsoft-edge", "google-chrome", "chromium", "chrome")]
+        self.exe = next((c for c in candidati if c and Path(c).exists()), None)
+        if not self.exe:
+            raise RuntimeError("Non trovo Microsoft Edge ne' Google Chrome. Indica il percorso in "
+                               "config/stampa.yaml alla voce 'browser'.")
+        import threading
+        self._tmp = Path(tempfile.mkdtemp(prefix="bollette_"))
+        self._n = 0
+        self._lock = threading.Lock()
+
+    def pdf(self, html: str, profilo: str = "profilo") -> bytes:
+        import subprocess
+        with self._lock:
+            self._n += 1
+            n = self._n
+        src = self._tmp / f"b{n}.html"
+        out = self._tmp / f"b{n}.pdf"
+        src.write_text(html, encoding="utf-8")
+        cmd = [self.exe, "--headless", "--disable-gpu", "--no-pdf-header-footer", "--no-first-run",
+               "--disable-extensions", f"--user-data-dir={self._tmp / profilo}",
+               f"--print-to-pdf={out}", src.resolve().as_uri()]
+        if os.name != "nt":
+            cmd.insert(1, "--no-sandbox")
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+        if not out.exists():
+            raise RuntimeError(f"il browser non ha prodotto il PDF ({self.exe})")
+        dati = out.read_bytes()
+        src.unlink(missing_ok=True)
+        out.unlink(missing_ok=True)
+        return dati
+
+    def pdf_molti(self, htmls: list[str], lavoratori: int = 4, avanzamento=None) -> list[bytes]:
+        """Stampa piu' bollette in parallelo (un processo del browser per lavoratore)."""
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        risultati: list[bytes | None] = [None] * len(htmls)
+        fatti = [0]
+
+        def lavora(i):
+            risultati[i] = self.pdf(htmls[i], profilo=f"profilo{threading.get_ident()}")
+            fatti[0] += 1
+            if avanzamento:
+                avanzamento(fatti[0])
+
+        with ThreadPoolExecutor(max_workers=lavoratori) as ex:
+            list(ex.map(lavora, range(len(htmls))))
+        return risultati  # type: ignore[return-value]
+
+    def chiudi(self):
+        import shutil
+        shutil.rmtree(self._tmp, ignore_errors=True)
+
+
+def crea_motore(nome: str, chromium: str | None = None, browser: str | None = None):
+    """nome: browser (Edge/Chrome gia' installato) | chromium (Playwright) | weasyprint"""
+    nome = (nome or "browser").lower()
     if nome == "weasyprint":
         return MotoreWeasyPrint()
-    return MotoreChromium(chromium)
+    if nome == "chromium":
+        return MotoreChromium(chromium)
+    return MotoreBrowser(browser)
 
 
 def unisci_pdf(parti: list[bytes], fronte_retro: bool = False) -> bytes:

@@ -8,7 +8,9 @@ template: templates/bolletta_gpl          # cartella del modello grafico
 file_template: bolletta.html.j2
 correzioni: config/correzioni.yaml       # correzioni ai dati stampati
 
-motore_pdf: chromium        # chromium (consigliato su Windows) | weasyprint
+motore_pdf: browser         # browser = Edge/Chrome gia' installati (consigliato) | chromium | weasyprint
+lavoratori: 4               # bollette stampate in parallelo (motore browser)
+browser: ""                 # percorso di msedge.exe/chrome.exe se non viene trovato da solo
 cartella_output: output
 
 # Come produrre i PDF:

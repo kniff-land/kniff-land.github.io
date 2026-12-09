@@ -1,6 +1,4 @@
+# Librerie necessarie (tutte di uso comune, installate con pip)
 jinja2>=3.1
 pyyaml>=6.0
 pypdf>=4.0
-playwright>=1.45
-pytest>=8.0
-# Alternativa a Chromium (su Windows richiede GTK/Pango): weasyprint>=60
