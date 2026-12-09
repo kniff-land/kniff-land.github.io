@@ -119,20 +119,27 @@ class Progetto:
             gruppi["TOT"] = bollette
 
         inizio = time.time()
-        motore = crea_motore(imp.get("motore_pdf", "chromium"), imp.get("chromium"))
+        motore = crea_motore(imp.get("motore_pdf", "browser"), imp.get("chromium"), imp.get("browser"))
         file_prodotti, pagine_per_bolletta = [], {}
         try:
             n = 0
             for chiave, elenco in gruppi.items():
-                parti = []
+                htmls = []
                 for b in elenco:
                     n += 1
-                    html = self.renderer.html(b, sequenza=n, nome_flusso=nome_flusso)
-                    pdf = motore.pdf(html)
+                    htmls.append(self.renderer.html(b, sequenza=n, nome_flusso=nome_flusso))
+                gia = n - len(elenco)
+                if hasattr(motore, "pdf_molti"):
+                    parti = motore.pdf_molti(htmls, int(imp.get("lavoratori", 4)),
+                                             (lambda k: avanzamento(gia + k, len(bollette), "")) if avanzamento else None)
+                else:
+                    parti = []
+                    for k, html in enumerate(htmls, 1):
+                        parti.append(motore.pdf(html))
+                        if avanzamento:
+                            avanzamento(gia + k, len(bollette), elenco[k - 1]["numero"])
+                for b, pdf in zip(elenco, parti):
                     pagine_per_bolletta[b["numero"]] = conta_pagine(pdf)
-                    parti.append(pdf)
-                    if avanzamento:
-                        avanzamento(n, len(bollette), b["numero"])
                 campi = {"flusso": nome_flusso, "gruppo": nome_sicuro(chiave),
                          "numero": elenco[0]["numero"], "cod_servizio": elenco[0]["cod_servizio"]}
                 schema = {"unico": "nome_file_unico", "singolo": "nome_file_singolo"}.get(modalita, "nome_file_gruppo")
@@ -181,7 +188,7 @@ class Progetto:
             dest = out_dir / f"anteprima_{numero}.html"
             dest.write_text(html, encoding="utf-8")
             return str(dest)
-        motore = crea_motore(self.impostazioni.get("motore_pdf", "chromium"), self.impostazioni.get("chromium"))
+        motore = crea_motore(self.impostazioni.get("motore_pdf", "browser"), self.impostazioni.get("chromium"), self.impostazioni.get("browser"))
         try:
             pdf = motore.pdf(html)
         finally:
