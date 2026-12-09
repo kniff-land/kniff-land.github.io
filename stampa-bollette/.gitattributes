@@ -1,0 +1,3 @@
+# Il flusso di esempio va conservato byte per byte (CRLF, Windows-1252)
+esempi/* -text
+*.bat text eol=crlf

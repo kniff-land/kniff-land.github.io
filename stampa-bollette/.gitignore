@@ -1,0 +1,9 @@
+output/
+.versioni/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# mai dati reali dei clienti nel repository
+flussi/
+*.pdf

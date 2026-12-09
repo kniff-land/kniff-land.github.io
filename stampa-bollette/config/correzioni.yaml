@@ -1,0 +1,9 @@
+# Correzioni ai DATI stampati, applicate dopo la lettura del flusso e prima
+# della stampa. Il flusso originale non viene mai modificato.
+# Ogni correzione: bolletta (numero, oppure "*" per tutte), campo (percorso nel
+# modello dati, es. recapito.indirizzo), valore, nota (facoltativa).
+correzioni: []
+#  - bolletta: "05058713"
+#    campo: recapito.indirizzo
+#    valore: "VIA NUOVA 1"
+#    nota: "cambio indirizzo comunicato dal cliente"

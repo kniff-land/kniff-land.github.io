@@ -1,0 +1,125 @@
+/* ==========================================================================
+   Stile bolletta GPL. I colori principali sono qui sotto: per cambiare il
+   colore di tutti i riquadri basta modificare --colore-principale.
+   ========================================================================== */
+:root {
+  --colore-principale: #3b3f99;   /* bordi dei riquadri */
+  --colore-accento: #2aa6a0;      /* logo e grafici */
+  --colore-barra: #e9e9ec;        /* sfondo dei titoli di sezione */
+  --colore-testo: #1f1f1f;
+  --carattere: "Poppins", "Montserrat", "Segoe UI", Arial, "Liberation Sans", sans-serif;
+  --dimensione-testo: 7.2pt;
+}
+
+@page {
+  size: A4;
+  margin: 9mm 10mm 12mm 10mm;
+  @bottom-right { content: "Pag. " counter(page); font-family: var(--carattere); font-size: 6.5pt; font-weight: bold; }
+}
+@page vuota { @bottom-right { content: none; } }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: var(--carattere); font-size: var(--dimensione-testo); color: var(--colore-testo); line-height: 1.32; }
+.pagina { break-after: page; position: relative; }
+.pagina:last-child { break-after: auto; }
+.pagina-vuota { page: vuota; break-before: page; height: 1px; }
+.num { text-align: right; white-space: nowrap; }
+.piccolo { font-size: 6pt; }
+.mono { font-family: "OCR-B", "Consolas", "Courier New", monospace; letter-spacing: 0.5px; }
+b.grande, .grande { font-size: 10pt; }
+.enorme { font-size: 12pt; }
+
+/* ---------- logo e testate */
+.logo { width: 80mm; }
+.logo img { height: 16mm; }
+.logo-testo { font-size: 11pt; font-weight: 700; letter-spacing: 3px; color: var(--colore-principale); line-height: 1.05;
+  border-left: 5mm solid var(--colore-accento); padding-left: 3mm; margin-bottom: 2mm; }
+.azienda { font-size: 6pt; line-height: 1.25; }
+.testata, .testata-interna { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2mm; }
+.codici { border: 0.6mm solid var(--colore-principale); border-radius: 3mm; padding: 2mm 4mm; width: 82mm; font-size: 10pt; }
+.codici div { display: flex; justify-content: space-between; }
+.codici div:first-child { font-size: 12pt; font-weight: bold; }
+.riquadro { border: 0.4mm solid var(--colore-principale); border-radius: 2.5mm; padding: 2mm 3mm; }
+.intestata { width: 75mm; font-size: 7.5pt; margin-left: -20mm; }
+.etichetta-blu { color: #2b6cb0; font-weight: bold; }
+
+/* ---------- pagina 1 */
+.riga-titolo { display: flex; justify-content: space-between; margin-bottom: 1mm; }
+.titolo-bolletta { width: 72mm; font-size: 7.5pt; }
+.spedizione { width: 95mm; position: relative; }
+.postale { font-size: 4.5pt; text-align: right; }
+.destinatario { font-size: 9pt; margin-top: 3mm; margin-left: 4mm; line-height: 1.25; }
+.colonne { display: flex; gap: 6mm; }
+.col-sx { width: 82mm; }
+.col-dx { flex: 1; }
+.barra { background: var(--colore-barra); font-weight: bold; padding: 0.6mm 1.5mm; margin: 1.8mm 0 1mm; font-size: 7pt; }
+.barra.larga { margin-top: 3mm; }
+.barra .sottotitolo { font-weight: normal; font-size: 6pt; margin-left: 2mm; }
+.blocco { padding: 0 1.5mm 0.5mm; font-size: 6.6pt; }
+table { border-collapse: collapse; width: 100%; }
+table.dati td { padding: 0.2mm 1.5mm; vertical-align: top; font-size: 6.2pt; border-bottom: 0.2mm solid #f0f0f0; }
+table.dati td:first-child { width: 58%; }
+table.dati td:last-child { text-align: right; }
+.messaggio-cliente { display: flex; gap: 3mm; min-height: 40mm; }
+.testo-cliente { flex: 1; font-size: 8.3pt; line-height: 1.3; padding-top: 1mm; }
+.riquadri-importo { width: 46mm; }
+.box-icona { display: flex; align-items: center; justify-content: space-between; border-bottom: 0.3mm solid #ccc; padding: 1.5mm 0; text-align: right; font-size: 8.5pt; }
+.letture { font-size: 6.6pt; }
+.letture table td { padding: 0.25mm 0; }
+.letture tr.spazio td { height: 2mm; }
+.sintesi { display: flex; gap: 4mm; align-items: center; }
+.grafico-sintesi { width: 72mm; height: 24mm; }
+.tabella-sintesi td { padding: 0.3mm 1mm; font-size: 7pt; }
+.tabella-sintesi tr:last-child td { font-weight: bold; }
+.avvisi { font-size: 6.4pt; margin-top: 2mm; }
+.avvisi > b { display: block; margin-bottom: 1mm; }
+.insoluti { width: 110mm; margin: 1mm 0 2mm; font-size: 6.4pt; }
+.insoluti th { text-align: left; border-bottom: 0.3mm solid #999; }
+.grafico-storico { height: 30mm; }
+
+/* ---------- dettaglio */
+.dettaglio .colonna-servizi { position: absolute; right: 0; top: 0; width: 38mm; font-size: 6pt; text-align: center; line-height: 1.3; }
+.colonna-servizi .sc-titolo { background: #000; color: #fff; font-weight: bold; font-size: 10pt; padding: 2mm; }
+.colonna-servizi .sc-blocco { padding: 2mm 1mm; border-bottom: 0.2mm solid #ccc; }
+.colonna-servizi .sc-evidenza { background: var(--colore-principale); color: #fff; padding: 2mm 1mm; }
+.colonna-servizi .sc-riquadro { border: 0.4mm solid #000; padding: 2mm 1mm; margin: 2mm 0; }
+.corpo-dettaglio { width: 148mm; }
+.dettaglio .testata-interna { width: 148mm; }
+.titolo-dettaglio { text-align: center; font-size: 9pt; margin: 1mm 0 2mm; }
+.tabella-dettaglio { font-size: 5.6pt; }
+.tabella-dettaglio th { background: var(--colore-barra); font-weight: bold; text-align: left; padding: 0.8mm 0.8mm; font-size: 5.5pt; }
+.tabella-dettaglio th.descr { font-size: 6pt; }
+.tabella-dettaglio td { padding: 0.15mm 0.8mm; vertical-align: top; }
+.tabella-dettaglio td.periodo { white-space: nowrap; width: 24mm; }
+.tabella-dettaglio .iva { width: 6mm; }
+.tabella-dettaglio tbody.area { break-inside: auto; }
+.riga-area td { font-weight: bold; font-size: 6.6pt; padding-top: 2.5mm !important; border-bottom: 0.3mm solid #bbb; }
+.riga-gruppo td { font-weight: bold; padding-top: 1.5mm !important; }
+.riga-iva td { padding-top: 1.2mm !important; font-weight: bold; }
+.riga-totale td { font-weight: bold; padding-top: 2mm !important; border-bottom: 0.3mm solid #bbb; }
+.riga-pagare td { font-weight: bold; font-size: 8pt; padding-top: 3mm !important; border-bottom: 0.4mm solid var(--colore-principale); }
+.note-finali { font-size: 6pt; margin-top: 2mm; }
+
+/* ---------- pagine informative */
+.informativa h2 { text-align: center; font-size: 8pt; margin: 4mm 0 2mm; }
+.testo-info { font-size: 7pt; text-align: justify; }
+table.piano { margin: 2mm 0; }
+table.piano th, table.piano td { border: 0.2mm solid #999; padding: 0.8mm; text-align: center; font-size: 6.5pt; }
+table.glossario td { padding: 1mm; vertical-align: top; font-size: 6.8pt; }
+table.glossario td:first-child { width: 32mm; }
+
+/* ---------- bollettino */
+.bollettino h1 { font-size: 13pt; text-decoration: underline; margin: 6mm 0 3mm; }
+.bollettino .modalita { width: 95mm; font-size: 8.5pt; }
+.bollettino-postale { position: absolute; left: 0; right: 0; top: 178mm; height: 95mm; display: flex; border-top: 0.3mm dashed #999; font-size: 7pt; }
+.bollettino-postale .ricevuta { width: 38%; border-right: 0.3mm dashed #999; padding: 2mm; }
+.bollettino-postale .accredito { flex: 1; padding: 2mm; }
+.bp-testa { font-weight: bold; border-bottom: 0.3mm solid #000; margin-bottom: 1.5mm; }
+.bp-testa span { float: right; }
+.bp-dati td { padding: 0 1mm 0 0; font-size: 6.5pt; }
+.codice-cliente { font-size: 9pt; margin: 1.5mm 0; }
+.riga-ocr { position: absolute; bottom: 4mm; right: 3mm; font-size: 9pt; }
+
+/* la pagina 1 deve stare in un solo foglio */
+.prima { height: 274mm; overflow: hidden; }

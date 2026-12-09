@@ -1,0 +1,122 @@
+# Testi fissi della bolletta. Si possono modificare liberamente (anche dal
+# chatbot con lo strumento imposta_testo). Dove serve formattazione si puo'
+# usare HTML semplice (<b>, <br>, <i>).
+
+azienda:
+  nome: Servizi Integrati Bellunesi S.p.A.
+  indirizzo: Via Tiziano Vecellio, 27/29 32100 Belluno
+  codici: C.F./R.I./P.I. 00971870258
+  # Percorso di un file immagine (png/svg) col logo, relativo alla cartella
+  # del template. Se vuoto viene scritto il nome in caratteri grandi.
+  logo: ""
+  logo_testo: "SERVIZI<br>INTEGRATI<br>BELLUNESI"
+
+postale:
+  omologazione: MBPA/NE/0116/2017 - 09.11.2017
+  codice: DCOPI0903
+
+pagina1:
+  saluto: Gentile Cliente,
+  introduzione: "Le inviamo la bolletta relativa al servizio gas GPL in {indirizzo}, {localita}"
+  messaggio_addebito: "La presente bolletta sarà addebitata S.B.F. sul conto corrente da Lei indicato (<b>{banca}</b>)."
+  messaggio_bollettino: "Il pagamento della bolletta dovrà essere fatto entro la scadenza indicata."
+  messaggio_nulla: "La presente bolletta non deve essere pagata perchè di importo nullo."
+  precedenti_pagate: Le fatture precedenti risultano pagate.
+  precedenti_insolute: "Non ci risultano ancora pagate precedenti fatture per un importo totale di € {totale}"
+  nota_importi_negativi: >-
+    In presenza di importi negativi, la bolletta non è da pagare in quanto a credito del cliente.
+    Il rimborso avviene a mezzo assegno/bonifico per importi superiori a 300 euro, con detrazione
+    nelle bollette successive per importi inferiori a 300 euro, con compensazione in caso di insoluti.
+
+dettaglio:
+  note_finali: |
+    <b><i>IVA ad esigibilità immediata</i></b><br>
+    L’imposta di bollo, quando dovuta, viene corrisposta in modo virtuale (aut.n.474 Agenzia Entrate Belluno del 19/12/2003).<br>
+    Le ricordiamo che, in mancanza di una Sua comunicazione scritta che la contesti, i contenuti di questa fattura si intendono approvati trascorsi 30 giorni dalla scadenza.<br><br>
+    Fattura non fiscale, la fattura originale è stata inoltrata in formato elettronica ed è disponibile nella Vostra area riservata nel sito dell’Agenzia delle Entrate.
+
+colonna_servizi: |
+  <div class="sc-titolo">SERVIZIO<br>CLIENTI</div>
+  <div class="sc-blocco"><b>Sportello</b><br><b class="grande">BELLUNO</b><br><small>(si consiglia la prenotazione di un appuntamento)</small><br>
+  <i>Via Tiziano Vecellio, 27/29</i><br>da lunedì a giovedì<br><b>8.30-13.30 / 14.30-17.30</b><br>venerdì <b>8.30 - 13.30</b><br>sabato <b>8.30 - 12.30</b></div>
+  <div class="sc-blocco"><b class="grande">Punti Clienti</b><br><b>AGORDO</b><br><i>Via IV Novembre, 2</i><br>c/o Com. Montana Agordina<br>giovedì <b>8.30-13.30 / 14.30-16.30</b><br><br>
+  <b>FELTRE</b><br><i>Via C. Rizzarda, 21</i><br>c/o Com. Montana Feltrina<br>martedì <b>8.30-13.30 / 14.30-17.30</b><br>venerdì <b>8.30 - 13.30</b><br><br>
+  <b>PIEVE DI CADORE</b><br><i>Loc. Tai Via degli Alpini, 28</i><br>lunedì <b>8.30-13.30 / 14.30-17.30</b><br>mercoledì <b>8.30-13.30 / 14.30-17.30</b></div>
+  <div class="sc-evidenza"><b class="enorme">Prenota la comodità</b><br>Con i nuovi orari riservati agli appuntamenti eviti la coda e risparmi tempo<br><br>
+  <b>Prenotazioni<br>Numero verde<br><span class="enorme">800 055 640</span></b><br>fisso e cellulare<br><small>Servizio riservato esclusivamente alle pratiche da sportello.</small></div>
+  <div class="sc-blocco"><b>Web</b><br>e-mail: <i>servizio.clienti@sibspa.it</i><br><b><i>www.sibspa.it</i></b><br><br>
+  <b>Telefono</b><br>da lunedì a venerdì <b>8.00 - 20.00</b><br><i>sabato 08.00 - 13.00</i><br><b class="grande">Numero Verde</b><br><b class="enorme">800306999</b></div>
+  <div class="sc-riquadro"><b>AUTOLETTURE</b><br><b>Online</b><br><i>www.sibspa.it</i><br>Oppure<br><b>Telefono<br>Numero Verde</b><br><b class="enorme">800222291</b><br><b>opzione 2</b></div>
+  <div class="sc-blocco"><b>Centralino 0437 933933</b></div>
+  <div class="sc-riquadro"><b>PRONTO INTERVENTO<br>SERVIZIO GAS</b><br><b>Numero Verde</b><br><b class="enorme">800 757677</b></div>
+
+# Pagine informative (pag. 3 e 4). Ogni pagina e' una lista di sezioni.
+pagine_informative:
+  - - titolo: INFORMAZIONI UTILI RELATIVE AL SERVIZIO
+      testo: |
+        <b>Servizio di autolettura del contatore</b><br>
+        E’ possibile e consigliabile fornire l’autolettura del proprio contatore tramite i canali indicati in bolletta.
+        La lettura è di facile esecuzione: rilevare la segnatura delle caselle nere del contatore, compresi gli eventuali zeri iniziali, ignorando le cifre dopo la virgola.<br><br>
+        <b>Assicurazione Clienti Finali</b><br>
+        Chiunque usi, anche occasionalmente, il gas fornito tramite reti di distribuzione o reti di trasporto, beneficia in via automatica di una copertura assicurativa contro gli incidenti da gas, ai sensi della deliberazione 85/2024/R/Gas dell’Autorità di Regolazione per Energia Reti e Ambiente.
+        Per ulteriori informazioni si può contattare lo Sportello per il consumatore di energia e ambiente al numero verde 800.166.654 o con le modalità indicate nel sito internet www.arera.it<br><br>
+        <b>Servizio di Pronto Intervento</b><br>
+        Il pronto intervento per segnalazione di fuga gas, irregolarità o interruzione nella fornitura è gratuito ed attivo 24 su 24 tutti i giorni dell’anno. In caso di necessità chiamare il numero telefonico indicato in bolletta.<br><br>
+        <b>Reclami</b><br>
+        Eventuali reclami scritti possono essere compilati: on line direttamente dal nostro sito internet www.sibspa.it oppure possono essere inviati a mezzo posta ordinaria, pec sibspa@legalmail.it, mail servizio.reclami@sibspa.it .
+    - titolo: INFORMAZIONI RELATIVE AI PAGAMENTI
+      testo: |
+        <b>MODALITA’ DI PAGAMENTO</b><br>
+        Le bollette possono essere pagate:<br>
+        - presso gli sportelli bancari sul c/c UNICREDIT BANCA D’IMPRESA IBAN IT 21 Q 02008 11910 000030001185;<br>
+        - presso qualsiasi ufficio postale, con il bollettino;<br>
+        - presso gli uffici di Servizi Integrati Bellunesi S.p.A. utilizzando il servizio bancomat;<br>
+        - con addebito automatico in conto corrente (SEPA).<br>
+        Altre modalità non garantiscono il rispetto della scadenza di pagamento.
+        Per attivare una nuova autorizzazione di addebito o per modificare/revocare una già esistente è necessario rivolgersi direttamente a Servizi Integrati Bellunesi S.p.A. e non più agli istituti di credito (Banca/Poste). La richiesta va presentata su apposito modulo scaricabile da sito www.sibspa.it<br><br>
+        <b>TASSO DI INTERESSE DI MORA APPLICATO IN CASO DI RITARDATO PAGAMENTO</b><br>
+        La bolletta deve essere pagata entro il termine di scadenza indicato. In caso di ritardato pagamento, vengono addebitati gli interessi di mora calcolati su base annua e pari al tasso ufficiale di riferimento aumentato di 3,5 punti percentuali.
+        Nel caso di clienti buoni pagatori, per i primi 10 giorni di ritardo, sarà applicata un’indennità di mora pari al tasso di interesse legale.
+        In caso di mancato pagamento delle bollette insolute si procede con la chiusura del contatore previo avviso. Il costo per la chiusura è pari ad €. 60,00 per i contatori accessibili, ad € 75,00 per i parzialmente accessibili, ad €. 120,00 per i non accessibili mentre per la riapertura è di €. 75,00 - per ogni intervento (prezzi al netto di IVA).<br><br>
+        <b>RATEIZZAZIONE DEL PAGAMENTO</b><br>
+        È possibile richiedere la rateizzazione dell’importo della bolletta prima della data di scadenza.
+        Per ulteriori informazioni, si invita a contattare il Servizio Clienti.<br>
+        (ARERA Del. 229/01, Art. 10 e Art. 12-bis TIVG)
+    - titolo: INFORMAZIONI SU CONDIZIONI ECONOMICHE DI FORNITURA
+      testo: |
+        Le tariffe di fornitura in vigore sono disponibili nel sito www.sibspa.it e sono pubblicate mensilmente nel Bollettino Ufficiale della Regione Veneto
+  - - titolo: ALTRE INFORMAZIONI
+      testo: |
+        <b>PIANO DI FATTURAZIONE</b><br>
+        Riportiamo di seguito il piano di fatturazione previsto per i prossimi mesi - (Clienti con consumi fino a 1925 Smc/anno)
+        <table class="piano">
+        <tr><th>Periodo di competenza consumi</th><th>Periodo emissione bolletta</th><th>Scadenza indicativa</th><th>Periodo lettura eseguita da SIB</th><th>Comunicazione autolettura</th></tr>
+        <tr><td>Novembre – dicembre</td><td>Gennaio</td><td>31/01</td><td>Gennaio</td><td>==</td></tr>
+        <tr><td>Gennaio – febbraio</td><td>Marzo</td><td>31/03</td><td>==</td><td>28/02</td></tr>
+        <tr><td>Marzo – aprile</td><td>Maggio</td><td>31/05</td><td>Maggio</td><td>==</td></tr>
+        <tr><td>Maggio – giugno – luglio</td><td>Agosto</td><td>31/08</td><td>==</td><td>31/07</td></tr>
+        <tr><td>Agosto–settembre–ottobre</td><td>Novembre</td><td>30/11</td><td>Ottobre</td><td>==</td></tr>
+        </table>
+        - Attenzione: se l’autolettura perviene oltre la data indicata sarà comunque tenuta in considerazione nelle successive fatturazioni.
+    - titolo: GLOSSARIO
+      testo: |
+        <table class="glossario">
+        <tr><td><b>PDR</b><br>(Punto di riconsegna)</td><td>E’ un codice composto da 14 numeri che identifica il punto fisico in cui il gas GPL viene consegnato dal fornitore e prelevato dal cliente finale.</td></tr>
+        <tr><td><b>Smc</b><br>(standard metri cubi)</td><td>Lo standard metro cubo esprime la quantità di gas contenuta in un metro cubo a condizioni standard di temperatura (15 C°) e pressione (1.013,25 millibar, cioè la pressione atmosferica). Il contatore misura il gas in metri cubi (mc), ma nella bolletta i consumi gas sono fatturati in Smc. Gli Smc si ottengono moltiplicando i mc. per un coefficiente di conversione (C), definito per ogni località secondo precisi criteri.</td></tr>
+        <tr><td><b>Potere calorifico Superiore (P)</b></td><td>E’ un parametro che indica l’energia fornita al cliente attraverso un metro cubo standard di gas; serve per convertire il consumo di gas, espresso in metri cubi, in consumo di gas valorizzato in energia (grandezza rilevante per il cliente finale). Il parametro P, infatti, rappresenta la quantità di energia contenuta in un metro cubo di gas a condizioni standard di temperatura e pressione.</td></tr>
+        <tr><td><b>Coefficiente di Correzione (C)</b></td><td>E’ il coefficiente che converte il consumo misurato dal contatore, espresso in metri cubi, nell’unità di misura utilizzata per la fatturazione, cioè gli Standard metri cubi. Il coefficiente di conversione C è necessario poiché il volume di una medesima quantità di gas, e quindi il medesimo contenuto di energia, dipende dalla pressione e dalla temperatura a cui tale quantità viene consegnata. Ad esempio, la stessa quantità di gas occupa un volume diverso a seconda che venga consegnato in una località di mare o di montagna. Per fare in modo che tutti i clienti paghino lo stesso importo a parità di energia consumata è necessario effettuare questa conversione: ad esempio, se il consumo misurato dal contatore è pari a 110 mc. ed il valore del coefficiente C è 0.924825, allora i metri cubi standard fatturati saranno 110 x 0,92482500= 101,73075 Smc.</td></tr>
+        </table>
+
+bollettino:
+  modalita_pagamento: |
+    La bolletta può essere pagata:
+    <ul><li>con il bollettino allegato</li>
+    <li>via internet con i sistemi messi a disposizione dalla quasi totalità degli istituti di credito</li>
+    <li>con addebito automatico in conto corrente (SEPA) attivabile rivolgendosi direttamente a Servizi Integrati Bellunesi S.p.A. .</li></ul>
+    Altre modalità non garantiscono il rispetto della scadenza indicata.<br>
+    Ricordiamo che <b>l’addebito automatico in conto corrente bancario o postale è la forma di pagamento più comoda e sicura:</b> il versamento viene effettuato in automatico alla data di scadenza della fattura e, nella maggior parte dei casi, senza addebito di spese.<br><br>
+    Il ritardato o mancato pagamento comporterà l’addebito delle indennità di mora previste dalla vigente normativa e l’attivazione delle procedure di recupero del credito.
+  intestato_a: SERVIZI INTEGRATI BELLUNESI SPA
+  indirizzo_intestatario: VIA T.VECELLIO 27/29 - 32100 BELLUNO
+  td: "896"
+  autorizzazione: AUT N. DB/SISB/E 14461 DEL 06-11-2003
