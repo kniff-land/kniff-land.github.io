@@ -1,0 +1,352 @@
+# =============================================================================
+# TRACCIATO FLUSSO "FAT_GPL" - bollette Gas GPL in rete
+# =============================================================================
+# Fase 0: mappatura dichiarativa del flusso TXT a record a lunghezza fissa.
+# Ricavata confrontando il flusso FAT_GPL_20260916_01_0I con il PDF prodotto
+# dal sistema attuale (lavorazione 158, 316 bollette).
+#
+# Come leggere questo file
+#  - Ogni riga del flusso inizia con un CODICE RECORD di 5 caratteri:
+#    2 caratteri di tipo (es. "02", "TI", "NV") + 3 cifre di progressivo.
+#  - "da" / "a" sono le colonne del carattere iniziale e finale (la prima
+#    colonna della riga e' la 1), estremi inclusi.
+#  - tipo: testo | intero | numero (formato italiano 1.234,56) | data (gg/mm/aaaa)
+#  - certezza: certo  = verificato sul PDF di riferimento per tutte le bollette
+#              probabile = coerente col PDF ma verificato solo in parte
+#              incerto = significato dedotto, NON usato in stampa o da confermare
+#  - personale: true  = dato personale; viene sostituito dallo script di
+#                anonimizzazione (bollette anonimizza ...)
+#
+# Il parser NON contiene posizioni scritte nel codice: legge tutto da qui.
+# Se il fornitore del flusso cambia un tracciato si modifica solo questo file.
+# =============================================================================
+
+nome: FAT_GPL
+descrizione: Flusso bollette Gas GPL in rete (SIUWEB / STGMII)
+codifica: cp1252            # i caratteri speciali (es. il simbolo euro) sono Windows-1252
+inizio_documento: "01001"   # ogni bolletta comincia con questo record
+lunghezza_codice: 5
+
+# Righe di testata del file (prima della prima bolletta)
+testata_file:
+  "00000": {descrizione: Testata lavorazione (data elaborazione, valuta ...), certezza: incerto}
+  "00001": {descrizione: "Versione del programma che ha generato il flusso", certezza: certo}
+
+# Layout condivisi da piu' record di dettaglio
+layout:
+  riga_importo:      # righe del DETTAGLIO BOLLETTA (TI, NV, VA, AR, DO, DM, AA, AZ, AI, BO)
+    livello:      {da: 6,   a: 9,   tipo: testo, certezza: certo, nota: "A=area, V=voce, R=raggruppamento, I=iva, T/B/P=totali, X/Z=partite + 3 cifre"}
+    sottotipo:    {da: 10,  a: 11,  tipo: testo, certezza: certo, nota: "TE=totale esposto in bolletta, TS=totale con ricalcoli (non stampato)"}
+    periodo:      {da: 16,  a: 36,  tipo: testo, certezza: certo}
+    testo:        {da: 16,  a: 115, tipo: testo, certezza: certo, nota: "descrizione completa (TI, AR, BO, IV ...)"}
+    codice:       {da: 38,  a: 41,  tipo: testo, certezza: certo, nota: "codice voce tariffaria (VA, DO, AA, AZ, AI)"}
+    descrizione:  {da: 43,  a: 115, tipo: testo, certezza: certo}
+    descrizione_nv: {da: 38, a: 83, tipo: testo, certezza: certo, nota: "descrizione righe NV (fascia/scaglione)"}
+    fascia:       {da: 84,  a: 85,  tipo: testo, certezza: probabile, nota: "fascia oraria, sempre F0 (non stampata)"}
+    tempo:        {da: 116, a: 126, tipo: testo, certezza: certo, nota: "es. '31 gg', '-1 mesi'"}
+    quantita:     {da: 127, a: 146, tipo: numero, certezza: certo}
+    um_quantita:  {da: 148, a: 150, tipo: testo, certezza: certo}
+    prezzo:       {da: 151, a: 170, tipo: testo, certezza: certo, nota: "prezzo unitario, stampato cosi' com'e' (8 decimali)"}
+    um_prezzo:    {da: 172, a: 186, tipo: testo, certezza: certo}
+    importo:      {da: 187, a: 208, tipo: numero, certezza: certo}
+    iva:          {da: 210, a: 213, tipo: testo, certezza: certo, nota: "aliquota o codice: 22, 10, FC=fuori campo, M=mora, B=bollo, EB, ES17"}
+
+record:
+  # ---------------------------------------------------------------- TESTATA
+  "01001":
+    nome: testata
+    descrizione: Testata documento
+    campi:
+      cod_tipo_servizio: {da: 6,  a: 7,   tipo: testo, certezza: probabile, nota: "03 = gas GPL"}
+      tipo_bolletta:     {da: 8,  a: 27,  tipo: testo, certezza: certo, nota: "stampato come 'BOLLETTA <tipo>'"}
+      riferimento:       {da: 28, a: 41,  tipo: testo, certezza: incerto, nota: "/00/0/03/2026/ serie e anno"}
+      numero:            {da: 42, a: 49,  tipo: testo, certezza: certo, personale: true, nota: "anonimizzato perche' riconducibile al cliente"}
+      periodo:           {da: 60, a: 79,  tipo: testo, certezza: certo, nota: "es. MAG/LUG 2026"}
+      data_emissione:    {da: 80, a: 89,  tipo: data,  certezza: certo}
+      flag_lettura:      {da: 90, a: 91,  tipo: testo, certezza: incerto, nota: "LS / LN: non usato in stampa"}
+      periodo_dal:       {da: 92, a: 101, tipo: data,  certezza: certo}
+      periodo_al:        {da: 102, a: 111, tipo: data, certezza: certo}
+  "01002": {nome: testata_2, descrizione: "Codici interni (CI1...)", certezza: incerto}
+  "01004": {nome: testata_4, certezza: incerto}
+  "01005":
+    nome: identificativo
+    campi:
+      id_documento: {da: 6, a: 30, tipo: testo, certezza: probabile, nota: "TEN_ + servizio + anno + numero"}
+  "01006": {nome: testata_6, certezza: incerto}
+  "01007": {nome: testata_7, certezza: incerto, nota: "0001: progressivo/copia?"}
+  "01008": {nome: testata_8, certezza: incerto}
+
+  # ---------------------------------------------------------------- INTESTATARIO
+  "02001":
+    nome: codici_cliente
+    campi:
+      cod_anagrafico: {da: 6,  a: 15, tipo: testo, certezza: certo, personale: true}
+      cod_servizio:   {da: 16, a: 25, tipo: testo, certezza: certo, personale: true}
+  "02002": {nome: intestatario_nome,      campi: {valore: {da: 6, a: 45, tipo: testo, certezza: certo, personale: true}}}
+  "02003": {nome: intestatario_indirizzo, campi: {valore: {da: 6, a: 45, tipo: testo, certezza: certo, personale: true}}}
+  "02004": {nome: intestatario_localita,  campi: {valore: {da: 6, a: 45, tipo: testo, certezza: certo, personale: true, nota: "CAP citta' provincia"}}}
+  "02005": {nome: intestatario_cf,        campi: {valore: {da: 6, a: 33, tipo: testo, certezza: certo, personale: true}}}
+  "02006": {nome: intestatario_6, certezza: incerto}
+  "02007": {nome: intestatario_7, certezza: incerto}
+  "02008": {nome: intestatario_8, certezza: incerto, nota: "S/N, significato da confermare"}
+
+  # ---------------------------------------------------------------- RECAPITO (indirizzo di spedizione)
+  "03001": {nome: recapito_nome,      campi: {valore: {da: 6, a: 45, tipo: testo, certezza: certo, personale: true}}}
+  "03002": {nome: recapito_presso,    campi: {valore: {da: 6, a: 45, tipo: testo, certezza: probabile, personale: true, nota: "riga aggiuntiva (c/o)"}}}
+  "03003": {nome: recapito_indirizzo, campi: {valore: {da: 6, a: 45, tipo: testo, certezza: certo, personale: true}}}
+  "03004":
+    nome: recapito_localita
+    campi:
+      valore:  {da: 6,  a: 45, tipo: testo, certezza: certo, personale: true}
+      nazione: {da: 46, a: 48, tipo: testo, certezza: certo, nota: "stampata su riga a parte (es. IT)"}
+
+  # ---------------------------------------------------------------- FORNITURA
+  "04001": {nome: fornitura_indirizzo_esteso, campi: {valore: {da: 6, a: 45, tipo: testo, certezza: probabile, personale: true}}}
+  "04002":
+    nome: fornitura_comune
+    campi:
+      comune:    {da: 6,  a: 35, tipo: testo, certezza: probabile}
+      istat:     {da: 36, a: 44, tipo: testo, certezza: probabile}
+      provincia: {da: 76, a: 77, tipo: testo, certezza: probabile}
+  "04003":
+    nome: fornitura_uso
+    campi:
+      cod_uso: {da: 6,  a: 9,  tipo: testo, certezza: probabile}
+      uso:     {da: 10, a: 49, tipo: testo, certezza: probabile, nota: "es. DOMESTICO, RISCALDAMENTO INDIVIDUALE"}
+  "04004": {nome: fornitura_4, certezza: incerto}
+  "04005": {nome: fornitura_servizio, campi: {cod_servizio: {da: 6, a: 15, tipo: testo, certezza: certo, personale: true}}}
+  "04006": {nome: fornitura_6, certezza: incerto}
+  "04007":
+    nome: contratto
+    campi:
+      cod_contratto:  {da: 6,  a: 13, tipo: testo, certezza: certo, personale: true}
+      data_inizio:    {da: 14, a: 23, tipo: data,  certezza: certo}
+  "04008": {nome: fornitura_8, certezza: incerto, nota: "a volte 'C'"}
+  "UC001":
+    nome: ubicazione
+    campi:
+      via:          {da: 6,  a: 39, tipo: testo, certezza: certo, personale: true}
+      civico:       {da: 40, a: 47, tipo: testo, certezza: certo, personale: true}
+      cod_localita: {da: 48, a: 49, tipo: testo, certezza: incerto}
+      localita:     {da: 50, a: 89, tipo: testo, certezza: certo}
+  "UC002": {nome: ubicazione_2, certezza: incerto}
+  "UC003": {nome: ubicazione_3, certezza: incerto}
+  "MC001":
+    nome: misuratore
+    campi:
+      modello:   {da: 9,   a: 55,  tipo: testo, certezza: probabile, nota: "es. CO20 G2.5 A MEMBRANA MID"}
+      tecnologia: {da: 60, a: 104, tipo: testo, certezza: probabile}
+      tipologia: {da: 109, a: 148, tipo: testo, certezza: certo, nota: "stampato come 'Tipologia contatore'"}
+  "06001":
+    nome: ultima_lettura
+    campi:
+      tipo:    {da: 6,  a: 7,  tipo: testo,  certezza: incerto}
+      lettura: {da: 8,  a: 24, tipo: numero, certezza: probabile}
+      data:    {da: 25, a: 34, tipo: data,   certezza: probabile}
+  "06002": {nome: ultima_lettura_2, certezza: incerto}
+  "07001": {nome: rec_07, certezza: incerto}
+  "DS000": {nome: rec_ds, certezza: incerto, nota: "ripete il codice servizio"}
+  "FE001": {nome: rec_fe, certezza: incerto}
+  "08001":
+    nome: contatore
+    campi:
+      matricola:  {da: 6,  a: 30, tipo: testo, certezza: certo, personale: true}
+      flag:       {da: 45, a: 45, tipo: testo, certezza: incerto}
+      pcs:        {da: 61, a: 68, tipo: testo, certezza: certo, nota: "potere calorifico superiore GJ/Smc"}
+      data_pcs:   {da: 69, a: 78, tipo: data, certezza: incerto}
+  "08002":
+    nome: coefficiente
+    campi:
+      data:     {da: 16, a: 25, tipo: data,  certezza: incerto}
+      coeff_c:  {da: 26, a: 35, tipo: testo, certezza: certo, nota: "coefficiente di conversione C"}
+  "08003":
+    nome: punto_riconsegna
+    campi:
+      pdr:          {da: 6,  a: 19,  tipo: testo, certezza: certo, personale: true}
+      codice_rete:  {da: 66, a: 105, tipo: testo, certezza: certo}
+  "08004":
+    nome: tariffa
+    campi:
+      cod_tariffa:    {da: 6,  a: 12, tipo: testo, certezza: incerto}
+      descrizione_tariffa: {da: 119, a: 158, tipo: testo, certezza: probabile}
+  "08005":
+    nome: consumo_progressivo
+    campi:
+      prima: {da: 6,  a: 21, tipo: numero, certezza: certo, nota: "consumo anno solare prima della bolletta (Smc)"}
+      dopo:  {da: 22, a: 38, tipo: numero, certezza: certo, nota: "consumo anno solare dopo la bolletta (Smc)"}
+  "08006": {nome: tariffa_6, certezza: incerto}
+  "08007":
+    nome: periodicita
+    campi:
+      periodicita: {da: 8, a: 46, tipo: testo, certezza: probabile, nota: "es. BIMESTRALI"}
+  "08008": {nome: tariffa_8, certezza: incerto}
+  "08009":
+    nome: categoria
+    campi:
+      cod_categoria: {da: 6,  a: 8,   tipo: testo, certezza: probabile}
+      categoria:     {da: 11, a: 120, tipo: testo, certezza: certo, nota: "Categoria utenza (vuota per i domestici)"}
+  "08010": {nome: tariffa_10, certezza: incerto}
+
+  # ---------------------------------------------------------------- CONSUMI
+  "09001":
+    nome: consumi
+    campi:
+      data_attuale:     {da: 7,  a: 16,  tipo: data,   certezza: probabile}
+      lettura_attuale:  {da: 17, a: 31,  tipo: numero, certezza: probabile}
+      data_precedente:  {da: 33, a: 42,  tipo: data,   certezza: probabile}
+      lettura_precedente: {da: 43, a: 57, tipo: numero, certezza: probabile}
+      giorni:           {da: 58, a: 61,  tipo: intero, certezza: probabile}
+      consumo_rilevato: {da: 62, a: 77,  tipo: numero, certezza: certo, nota: "CONSUMI RILEVATI (mc)"}
+      gia_addebitato:   {da: 78, a: 93,  tipo: numero, certezza: probabile, nota: "CONSUMI GIA' ADDEBITATI (mc)"}
+      smc_fatturati:    {da: 182, a: 197, tipo: numero, certezza: probabile}
+      mc_fatturati:     {da: 198, a: 213, tipo: numero, certezza: probabile}
+  "09003":
+    nome: consumo_fatturato
+    campi:
+      smc: {da: 6, a: 21, tipo: numero, certezza: certo, nota: "CONSUMI FATTURATI (Smc) e riquadro CONSUMO MC"}
+  "29":
+    nome: lettura
+    descrizione: Una riga per ogni lettura del periodo (l'ultima e' la 'Ultima Lettura')
+    campi:
+      data:        {da: 15,  a: 24,  tipo: data,   certezza: certo}
+      lettura:     {da: 25,  a: 39,  tipo: numero, certezza: certo}
+      consumo_mc:  {da: 40,  a: 54,  tipo: numero, certezza: probabile}
+      coeff_c:     {da: 55,  a: 66,  tipo: testo,  certezza: probabile}
+      consumo_smc: {da: 67,  a: 82,  tipo: numero, certezza: probabile}
+      giorni:      {da: 87,  a: 97,  tipo: intero, certezza: probabile}
+      tipo:        {da: 98,  a: 117, tipo: testo,  certezza: certo, nota: "Rilevata / Stimata / Autolettura"}
+      matricola:   {da: 118, a: 142, tipo: testo,  certezza: certo, personale: true}
+      contatore:   {da: 143, a: 182, tipo: testo,  certezza: probabile}
+      cod_causale: {da: 183, a: 185, tipo: testo,  certezza: probabile}
+      causale:     {da: 186, a: 225, tipo: testo,  certezza: probabile, personale: true, nota: "contiene a volte il nome del letturista"}
+  "CS":
+    nome: consumo_storico
+    descrizione: "CS001 = totale anno precedente, CS002-CS013 = consumo per mese (grafico)"
+    campi:
+      anno:        {da: 8,  a: 11, tipo: testo, certezza: probabile, nota: "solo CS001"}
+      dal:         {da: 12, a: 21, tipo: data,  certezza: certo}
+      al:          {da: 22, a: 31, tipo: data,  certezza: certo}
+      giorni:      {da: 32, a: 35, tipo: intero, certezza: certo}
+      mese:        {da: 37, a: 38, tipo: testo, certezza: certo}
+      consumo:     {da: 39, a: 56, tipo: numero, certezza: certo, nota: "valore nel grafico (mc)"}
+      media_giorno: {da: 57, a: 75, tipo: numero, certezza: probabile}
+      variazione:  {da: 76, a: 84, tipo: testo, certezza: probabile}
+  "BC":
+    nome: consumo_annuo
+    descrizione: "BC001 = consumo annuo (Smc) stampato in 'Consumo annuo'; BC002 = ripartizione mensile"
+    campi:
+      valore:  {da: 6, a: 22, tipo: numero, certezza: certo, nota: "solo BC001"}
+      mese:    {da: 6, a: 7,  tipo: testo, certezza: probabile, nota: "solo BC002"}
+      anno:    {da: 8, a: 11, tipo: testo, certezza: probabile, nota: "solo BC002"}
+      quota:   {da: 12, a: 31, tipo: numero, certezza: probabile, nota: "solo BC002"}
+
+  # ---------------------------------------------------------------- PAGAMENTO
+  "05001":
+    nome: pagamento
+    campi:
+      importo:      {da: 6,  a: 18, tipo: numero, certezza: certo}
+      scadenza:     {da: 20, a: 29, tipo: data,   certezza: certo}
+      modalita:     {da: 30, a: 31, tipo: testo,  certezza: certo, nota: "BP = addebito in conto (SEPA), AS = azzerata/nulla da pagare, vuoto = bollettino"}
+      importo_azzerato: {da: 32, a: 46, tipo: numero, certezza: probabile}
+      importo_2:    {da: 47, a: 61, tipo: numero, certezza: probabile}
+  "05002": {nome: banca, campi: {valore: {da: 6, a: 85, tipo: testo, certezza: certo, personale: true}}}
+  "05003": {nome: iban,  campi: {valore: {da: 6, a: 40, tipo: testo, certezza: certo, personale: true}}}
+  "SP000":
+    nome: saldo
+    campi:
+      flag:   {da: 6,  a: 6,  tipo: testo,  certezza: incerto}
+      importo: {da: 30, a: 44, tipo: numero, certezza: probabile}
+  "SP001": {nome: saldo_servizio, certezza: incerto}
+  "BQ001":
+    nome: bollo
+    campi:
+      flag: {da: 6, a: 9, tipo: testo, certezza: incerto, nota: "SBQ quando c'e' bollo di quietanza"}
+  "UN000":
+    nome: costi_medi
+    campi:
+      costo_medio_bolletta: {da: 16,  a: 34,  tipo: numero, certezza: certo}
+      imponibile:           {da: 35,  a: 53,  tipo: numero, certezza: probabile}
+      iva:                  {da: 54,  a: 72,  tipo: numero, certezza: probabile}
+      smc:                  {da: 130, a: 148, tipo: numero, certezza: probabile}
+      costo_medio_materia:  {da: 168, a: 186, tipo: numero, certezza: certo}
+      spesa_materia:        {da: 187, a: 205, tipo: numero, certezza: probabile}
+  "UN001": {nome: costi_medi_servizio, certezza: incerto}
+  "14":
+    nome: insoluti
+    descrizione: "14001 PR = fatture precedenti pagate; DI = elenco insoluti (14001..14998), 14999 = totale"
+    campi:
+      esito:    {da: 6,  a: 7,  tipo: testo, certezza: certo, nota: "PR / DI (solo 14001)"}
+      fattura:  {da: 8,  a: 25, tipo: testo, certezza: certo}
+      data:     {da: 36, a: 45, tipo: data,  certezza: certo}
+      importo:  {da: 46, a: 62, tipo: numero, certezza: certo}
+      totale:   {da: 6,  a: 22, tipo: numero, certezza: certo, nota: "solo 14999"}
+  "15000":
+    nome: bollettino_testata
+    campi:
+      cod_anagrafico: {da: 6, a: 15, tipo: testo, certezza: probabile, personale: true}
+  "15001":
+    nome: bollettino
+    campi:
+      riferimento:  {da: 6,  a: 32, tipo: testo, certezza: incerto, personale: true, nota: "codici interni (contiene il numero bolletta)"}
+      ocr_codice:   {da: 34, a: 51, tipo: testo, certezza: certo, personale: true, nota: "codice cliente 18 cifre; 999..9 = nessun bollettino"}
+      ocr_importo:  {da: 53, a: 63, tipo: testo, certezza: certo}
+      ocr_conto:    {da: 65, a: 76, tipo: testo, certezza: certo}
+      importo:      {da: 88, a: 98, tipo: numero, certezza: certo}
+      scadenza:     {da: 100, a: 109, tipo: data, certezza: certo}
+  "NA":  {nome: note_a, certezza: incerto, nota: "sempre vuoti nel flusso di esempio"}
+  "16001": {nome: rec_16, certezza: incerto}
+  "17001": {nome: rec_17, certezza: incerto}
+  "18":    {nome: rec_18, certezza: incerto}
+  "LY001": {nome: layout, campi: {valore: {da: 6, a: 40, tipo: testo, certezza: probabile, nota: "nome layout (BOLLETTA_2_0_GAS)"}}}
+
+  # ---------------------------------------------------------------- SINTESI e DETTAGLIO
+  "SI":
+    nome: sintesi
+    descrizione: "Righe di SINTESI DEGLI IMPORTI FATTURATI (pag. 1)"
+    campi:
+      livello:     {da: 6,   a: 9,   tipo: testo,  certezza: certo}
+      descrizione: {da: 16,  a: 115, tipo: testo,  certezza: certo}
+      importo:     {da: 117, a: 134, tipo: numero, certezza: certo}
+  "SE":
+    nome: sezione
+    campi:
+      livello: {da: 6,  a: 9,   tipo: testo, certezza: certo}
+      titolo:  {da: 10, a: 120, tipo: testo, certezza: certo, nota: "es. DETTAGLIO PERIODO A CONGUAGLIO"}
+  "TI": {nome: totale_voce,   layout: riga_importo, descrizione: "Intestazioni/totali di area, voce e raggruppamento"}
+  "NV": {nome: riga_valore,   layout: riga_importo, descrizione: "Righe di dettaglio per fascia/scaglione"}
+  "VA": {nome: riga_valore,   layout: riga_importo, descrizione: "Righe di dettaglio con codice voce"}
+  "AR": {nome: arrotondamento, layout: riga_importo}
+  "DO": {nome: riga_valore,   layout: riga_importo, descrizione: "Addebiti diversi (spese di sollecito)"}
+  "DM": {nome: mora,          layout: riga_importo, descrizione: "Interessi di mora (descrizione da col. 21)"}
+  "RM": {nome: mora_documento, campi: {anno: {da: 12, a: 15, tipo: testo, certezza: certo}, numero: {da: 17, a: 24, tipo: testo, certezza: certo}}}
+  "TM":
+    nome: mora_periodo
+    campi:
+      periodo:   {da: 12, a: 32, tipo: testo,  certezza: certo}
+      tasso:     {da: 33, a: 38, tipo: testo,  certezza: certo}
+      base:      {da: 39, a: 63, tipo: numero, certezza: certo}
+      interessi: {da: 64, a: 83, tipo: numero, certezza: certo}
+  "AA": {nome: riga_valore, layout: riga_importo, descrizione: "Addebito altre bollette"}
+  "AZ": {nome: riga_valore, layout: riga_importo, descrizione: "Azzeramento bolletta"}
+  "AI": {nome: riga_valore, layout: riga_importo, descrizione: "IVA split payment"}
+  "BO": {nome: bollo,       layout: riga_importo}
+  "IV": {nome: iva,         layout: riga_importo, descrizione: "IV001 = totale IVA (non stampato), IV002+ = una riga per aliquota"}
+  "TS": {nome: totale_servizio, layout: riga_importo, certezza: probabile, nota: "riepilogo per aliquota, non stampato"}
+  "TB": {nome: totale_bolletta, layout: riga_importo}
+  "TP": {nome: totale_pagare,   layout: riga_importo}
+  "PA":
+    nome: partita
+    certezza: probabile
+    nota: "riepilogo 'Altre partite' (duplica TI/VA): non stampato"
+    campi:
+      periodo:     {da: 6,  a: 26, tipo: testo, certezza: probabile}
+      codice:      {da: 28, a: 31, tipo: testo, certezza: probabile}
+      descrizione: {da: 33, a: 84, tipo: testo, certezza: probabile}
+      importo:     {da: 85, a: 91, tipo: numero, certezza: probabile}
+  "DI":
+    nome: iva_riepilogo
+    certezza: probabile
+    campi:
+      descrizione: {da: 6,   a: 120, tipo: testo, certezza: probabile}
+      importo:     {da: 190, a: 203, tipo: numero, certezza: probabile}
+  "IM": {nome: imposte_copia, certezza: incerto, nota: "Copia della sezione Imposte con prefisso IM001: non stampata"}

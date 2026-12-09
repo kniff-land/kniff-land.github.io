@@ -1,0 +1,252 @@
+{#- ======================================================================
+    Template bolletta GAS GPL IN RETE
+    Dati disponibili: variabile "b" (vedi `bollette dati --numero ...`)
+    Testi fissi: variabile "testi" (file testi.yaml)
+    Impostazioni grafiche: style.css (colori in cima al file)
+    ====================================================================== -#}
+{%- import "grafici.j2" as grafici -%}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Bolletta {{ b.numero }}</title>
+<style>{{ css }}</style>
+</head>
+<body>
+
+{%- macro logo() -%}
+<div class="logo">
+  {%- if testi.azienda.logo %}<img src="{{ logo_uri }}" alt="logo">{% else %}<div class="logo-testo">{{ testi.azienda.logo_testo }}</div>{% endif %}
+  <div class="azienda">{{ testi.azienda.nome }}<br>{{ testi.azienda.indirizzo }}<br>{{ testi.azienda.codici }}</div>
+</div>
+{%- endmacro -%}
+
+{%- macro intestazione_interna() -%}
+<div class="testata-interna">
+  {{ logo() }}
+  <div class="riquadro intestata">
+    <div class="etichetta-blu">FORNITURA INTESTATA A:</div>
+    {{ b.intestatario.nome }}<br>{{ b.intestatario.indirizzo }}<br>{{ b.intestatario.localita }}<br>
+    <div class="piccolo">C.F. / P.IVA: {{ b.intestatario.cf_piva }}<br>COD. ANAGRAFICO: &nbsp; {{ b.cod_anagrafico }}</div>
+  </div>
+</div>
+{%- endmacro -%}
+
+{# ============================== PAGINA 1 ============================== #}
+<section class="pagina prima">
+  <div class="testata">
+    {{ logo() }}
+    <div class="codici">
+      <div><b>COD. SERVIZIO</b><span>{{ b.cod_servizio }}</span></div>
+      <div>COD. ANAGRAFICO<span>{{ b.cod_anagrafico }}</span></div>
+    </div>
+  </div>
+
+  <div class="riga-titolo">
+    <div class="riquadro titolo-bolletta">
+      BOLLETTA {{ b.tipo_bolletta }}<br>
+      N. <b>{{ b.numero }}</b> del <b>{{ b.data_emissione }}</b><br>
+      PERIODO: <b>{{ b.periodo }}</b><br>
+      TIPO BOLLETTAZIONE: <b>{{ b.tipo_bollettazione }}</b>
+    </div>
+    <div class="spedizione">
+      <div class="postale">{{ testi.postale.omologazione }}<br>{{ testi.postale.codice }}<br>{{ sequenza }} - lav. {{ lavorazione }}<br>{{ nome_flusso }}</div>
+      <div class="destinatario">
+        {{ b.recapito.nome }}<br>
+        {% if b.recapito.presso %}{{ b.recapito.presso }}<br>{% endif %}
+        {{ b.recapito.indirizzo }}<br>
+        {{ b.recapito.localita }}
+        {% if b.recapito.nazione %}<br>{{ b.recapito.nazione }}{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="colonne">
+    <div class="col-sx">
+      <div class="barra">INTESTATARIO FORNITURA:</div>
+      <div class="blocco">
+        {{ b.intestatario.nome }}<br>{{ b.intestatario.indirizzo }}<br>{{ b.intestatario.localita }}<br><br>
+        Codice Fiscale / Partita IVA: &nbsp; {{ b.intestatario.cf_piva }}
+      </div>
+
+      <div class="barra">DATI FORNITURA E CONTRATTO</div>
+      <div class="blocco">
+        Le stiamo fornendo gas GPL in:<br>{{ b.fornitura.indirizzo }}<br>{{ b.fornitura.localita }}
+      </div>
+      <table class="dati">
+        <tr><td>Matricola:</td><td>{{ b.fornitura.matricola }}</td></tr>
+        <tr><td>Tipologia contatore:</td><td>{{ b.fornitura.tipologia_contatore }}</td></tr>
+        <tr><td>Potere calorifico superiore (P):</td><td>{{ b.fornitura.pcs }} GJ/Smc</td></tr>
+        <tr><td>Coefficiente C:</td><td>{{ b.fornitura.coeff_c }}</td></tr>
+        <tr><td>Consumo annuo (Smc):</td><td>{{ b.fornitura.consumo_annuo | decimali(2) }} Smc</td></tr>
+        <tr><td>Codice Punto di Riconsegna (PDR):</td><td>{{ b.fornitura.pdr }}</td></tr>
+        <tr><td>Codice rete:</td><td>{{ b.fornitura.codice_rete }}</td></tr>
+        <tr><td>Categoria utenza:</td><td>{{ b.fornitura.categoria }}</td></tr>
+        <tr><td>Data inizio fornitura:</td><td>{{ b.fornitura.data_inizio }}</td></tr>
+        <tr><td>Codice Contratto</td><td>{{ b.fornitura.cod_contratto }}</td></tr>
+      </table>
+
+      <div class="barra">VARIAZIONE CONSUMI ANNO SOLARE</div>
+      <table class="dati">
+        <tr><td>Consumo progressivo anno solare raggiunto prima dell'emissione della bolletta</td><td>{{ b.consumi.progressivo_prima | migliaia }} Smc</td></tr>
+        <tr><td>Consumo progressivo anno solare raggiunto dopo l'emissione della bolletta</td><td>{{ b.consumi.progressivo_dopo | migliaia }} Smc</td></tr>
+      </table>
+
+      <div class="barra">COSTO MEDIO DELLA FORNITURA</div>
+      <table class="dati">
+        <tr><td>Costo medio unitario della bolletta</td><td>{{ b.consumi.costo_medio_bolletta | euro }} €</td></tr>
+        <tr><td>Costo medio unitario della spesa per la materia gas GPL</td><td>{{ b.consumi.costo_medio_materia | euro }} €</td></tr>
+      </table>
+    </div>
+
+    <div class="col-dx">
+      <div class="messaggio-cliente">
+        <div class="testo-cliente">
+          {{ testi.pagina1.saluto }}<br>
+          {{ testi.pagina1.introduzione.format(indirizzo=b.fornitura.indirizzo, localita=b.fornitura.localita) }}<br><br>
+          {%- if b.pagamento.tipo == "addebito" %}
+            {{ testi.pagina1.messaggio_addebito.format(banca=b.pagamento.banca) }}
+          {%- elif b.pagamento.tipo == "nulla_da_pagare" %}
+            {{ testi.pagina1.messaggio_nulla }}
+          {%- else %}
+            {{ testi.pagina1.messaggio_bollettino }}
+          {%- endif %}
+        </div>
+        <div class="riquadri-importo">
+          <div class="box-icona"><span class="icona">{{ grafici.fiamma() }}</span><div>CONSUMO MC<br><b>{{ b.consumi.fatturati | intero }}</b></div></div>
+          <div class="box-icona"><span class="icona">{{ grafici.euro_icona() }}</span><div>Importo Euro<br><b class="grande">{{ b.pagamento.importo | euro }}</b></div></div>
+          <div class="box-icona"><span class="icona">{{ grafici.calendario() }}</span><div>Scadenza<br><b class="grande">{{ b.pagamento.scadenza }}</b></div></div>
+        </div>
+      </div>
+
+      <div class="barra">RIEPILOGO LETTURE E CONSUMI</div>
+      <div class="riquadro letture">
+        <b>PERIODO DI FATTURAZIONE: &nbsp; {{ b.periodo_dal }} &nbsp;-&nbsp; {{ b.periodo_al }}</b>
+        <table>
+          {%- for l in b.letture %}
+          <tr><td>{{ l.etichetta }} {{ l.tipo }}</td><td>{{ l.data }}</td><td class="num">{{ l.lettura | intero }} MC</td></tr>
+          {%- endfor %}
+          <tr class="spazio"><td colspan="3"></td></tr>
+          <tr><td>CONSUMI RILEVATI</td><td></td><td class="num">{{ b.consumi.rilevati | intero }} MC</td></tr>
+          <tr><td>CONSUMI FATTURATI</td><td></td><td class="num">{{ b.consumi.fatturati | intero }} SMC</td></tr>
+          <tr><td>CONSUMI GIA' ADDEBITATI</td><td></td><td class="num">{{ b.consumi.gia_addebitati | intero }} MC</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="barra larga">SINTESI DEGLI IMPORTI FATTURATI</div>
+  {%- set righe_sintesi = b.sintesi | rejectattr("codice", "in", ["T000", "B000"]) | list %}
+  <div class="sintesi">
+    <div class="grafico-sintesi">{{ grafici.barre_sintesi(righe_sintesi | rejectattr("codice", "equalto", "P000") | list) }}</div>
+    <table class="tabella-sintesi">
+      {%- for s in righe_sintesi %}
+      <tr><td>{{ s.descrizione }}</td><td class="num">{{ s.importo | euro }} €</td></tr>
+      {%- endfor %}
+    </table>
+  </div>
+
+  <div class="avvisi">
+    {%- if b.precedenti.esito == "DI" %}
+    <b>{{ testi.pagina1.precedenti_insolute.format(totale=(b.precedenti.totale_insoluti | euro)) }}</b>
+    <table class="insoluti">
+      <tr><th>NR. FATTURA</th><th>DATA</th><th class="num">IMPORTO</th></tr>
+      {%- for i in b.precedenti.insoluti %}
+      <tr><td>{{ i.fattura }}</td><td>{{ i.data }}</td><td class="num">{{ i.importo | euro }}</td></tr>
+      {%- endfor %}
+    </table>
+    {%- else %}
+    <b>{{ testi.pagina1.precedenti_pagate }}</b>
+    {%- endif %}
+    <br>{{ testi.pagina1.nota_importi_negativi }}
+  </div>
+
+  <div class="barra larga storico">CONSUMO ANNO PRECEDENTE <span class="sottotitolo">Grafico consumi mensili dal {{ b.consumi.storico_dal }} al {{ b.consumi.storico_al }} in metri cubi</span></div>
+  <div class="grafico-storico">{{ grafici.barre_storico(b.consumi.storico) }}</div>
+</section>
+
+{# ============================== DETTAGLIO ============================== #}
+<section class="pagina dettaglio">
+  {{ intestazione_interna() }}
+  <aside class="colonna-servizi">{{ testi.colonna_servizi }}</aside>
+  <div class="corpo-dettaglio">
+    <div class="riquadro titolo-dettaglio">DETTAGLIO BOLLETTA N. <b>{{ b.numero }}</b> del <b>{{ b.data_emissione }}</b></div>
+    <table class="tabella-dettaglio">
+      <thead>
+        <tr><th class="descr" colspan="2">{{ b.sezione }}</th><th>Tempo</th><th>Unità di misura</th><th class="num">Prezzo Unitario</th><th class="num">Quantità</th><th class="num">Totale</th><th class="iva">IVA</th></tr>
+      </thead>
+      {%- for area in b.dettaglio %}
+      <tbody class="area">
+        <tr class="riga-area"><td colspan="6">{{ area.titolo }}</td>
+          <td class="num">{% for i in area.importi %}{{ i.importo | euro }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td><td></td></tr>
+        {%- for g in area.gruppi %}
+        <tr class="riga-gruppo"><td colspan="6">{{ g.titolo }}</td>
+          <td class="num">{% for i in g.importi %}{{ i.importo | euro }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+          <td class="iva">{% for i in g.importi %}{{ i.iva }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+          {%- for r in g.righe %}
+          <tr class="riga {{ r.tipo | lower }}">
+            {%- if r.tipo == "AR" %}<td colspan="2">{{ r.descrizione }}</td>{% else %}<td class="periodo">{{ r.periodo }}</td><td>{{ r.descrizione }}</td>{% endif %}<td>{{ r.tempo }}</td><td>{{ r.unita }}</td>
+            <td class="num">{{ r.prezzo }}</td><td class="num">{{ r.quantita | decimali(6) }}</td>
+            <td class="num">{{ r.importo | euro }}</td><td class="iva">{{ r.iva }}</td>
+          </tr>
+          {%- endfor %}
+        {%- endfor %}
+      </tbody>
+      {%- endfor %}
+      <tbody class="totali">
+        {%- for i in b.iva %}
+        <tr class="riga-iva"><td colspan="6">{{ i.descrizione }}</td><td class="num">{{ i.importo | euro }}</td><td></td></tr>
+        {%- endfor %}
+        <tr class="riga-totale"><td colspan="6">Totale Bolletta</td><td class="num">{{ b.totale_bolletta | euro }}</td><td></td></tr>
+        <tr class="riga-pagare"><td colspan="6">Totale da Pagare</td><td class="num" colspan="2">{{ b.totale_da_pagare | euro }} €</td></tr>
+      </tbody>
+    </table>
+    <div class="note-finali">{{ testi.dettaglio.note_finali }}</div>
+  </div>
+</section>
+
+{# ============================ PAGINE INFORMATIVE ============================ #}
+{%- for pagina in testi.pagine_informative %}
+<section class="pagina informativa">
+  {{ intestazione_interna() }}
+  {%- for sez in pagina %}
+  <h2>{{ sez.titolo }}</h2>
+  <div class="testo-info">{{ sez.testo }}</div>
+  {%- endfor %}
+</section>
+{%- endfor %}
+
+{# ============================== BOLLETTINO ============================== #}
+{%- if b.pagamento.bollettino.presente and impostazioni.stampa_bollettino %}
+<section class="pagina bollettino">
+  {{ logo() }}
+  <h1>MODALITA' DI PAGAMENTO</h1>
+  <div class="modalita">{{ testi.bollettino.modalita_pagamento }}</div>
+  <div class="bollettino-postale">
+    <div class="ricevuta">
+      <div class="bp-testa">CONTI CORRENTI POSTALI - Ricevuta di Versamento - <span>BancoPosta</span></div>
+      <div>€ sul C/C n. <b class="mono">{{ b.pagamento.bollettino.conto }}</b> &nbsp; di Euro <b class="mono">{{ b.pagamento.bollettino.importo | euro }}</b></div>
+      <div class="piccolo">INTESTATO A:</div><div class="mono">{{ testi.bollettino.intestato_a }}<br>{{ testi.bollettino.indirizzo_intestatario }}</div>
+      <div class="piccolo">ESEGUITO DA:</div><div>{{ b.recapito.nome }}<br>{{ b.recapito.indirizzo }}<br>{{ b.recapito.localita }}</div>
+      <table class="bp-dati">
+        <tr><td>Fattura n.:</td><td>{{ b.numero }}</td></tr><tr><td>Data Fattura:</td><td>{{ b.data_emissione }}</td></tr>
+        <tr><td>Scadenza:</td><td>{{ b.pagamento.bollettino.scadenza }}</td></tr><tr><td>Periodo:</td><td>{{ b.periodo }}</td></tr>
+        <tr><td>Cod. Servizio:</td><td>{{ b.cod_servizio }}</td></tr>
+      </table>
+    </div>
+    <div class="accredito">
+      <div class="bp-testa">CONTI CORRENTI POSTALI - Ricevuta di Accredito - <span>BancoPosta</span></div>
+      <div>€ sul C/C n. <b class="mono">{{ b.pagamento.bollettino.conto }}</b> &nbsp; di Euro <b class="mono">{{ b.pagamento.bollettino.importo | euro }}</b></div>
+      <div>TD <b class="mono">{{ testi.bollettino.td }}</b></div>
+      <div class="piccolo">INTESTATO A:</div><div class="mono">{{ testi.bollettino.intestato_a }}<br>{{ testi.bollettino.indirizzo_intestatario }}</div>
+      <div class="mono codice-cliente">{{ b.pagamento.bollettino.codice_cliente }}</div>
+      <div class="piccolo">ESEGUITO DA:</div><div>{{ b.recapito.nome }}<br>{{ b.recapito.indirizzo }}<br>{{ b.recapito.localita }}</div>
+      <div class="riga-ocr mono">{{ b.pagamento.bollettino.riga_ocr }}{{ testi.bollettino.td }}&gt;</div>
+      <div class="piccolo">{{ testi.bollettino.autorizzazione }}</div>
+    </div>
+  </div>
+</section>
+{%- endif %}
+
+</body>
+</html>

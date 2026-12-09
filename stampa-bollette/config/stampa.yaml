@@ -1,0 +1,36 @@
+# =============================================================================
+# Impostazioni del programma di stampa. Modificabili a mano o dal chatbot
+# (strumento imposta_stampa). Ogni modifica viene salvata nello storico versioni.
+# =============================================================================
+
+tracciato: config/tracciato_gpl.yaml     # mappatura del flusso (Fase 0)
+template: templates/bolletta_gpl          # cartella del modello grafico
+file_template: bolletta.html.j2
+correzioni: config/correzioni.yaml       # correzioni ai dati stampati
+
+motore_pdf: chromium        # chromium (consigliato su Windows) | weasyprint
+cartella_output: output
+
+# Come produrre i PDF:
+#   unico   = un solo PDF con tutte le bollette
+#   singolo = un PDF per ogni bolletta
+#   gruppi  = un PDF per ogni valore del campo "raggruppa_per"
+modalita: unico
+raggruppa_per: pagamento.tipo    # es. pagamento.tipo, fornitura.codice_rete, recapito.nazione
+
+# Ordine delle bollette dentro ogni PDF (campi del modello dati, in sequenza)
+ordina_per: [numero]
+
+# Quali bollette stampare (vuoto = tutte). Esempi:
+#   filtro: {pagamento.tipo: bollettino}
+#   filtro: {fornitura.codice_rete: GPL SAPPADA}
+filtro: {}
+
+# Nomi dei file prodotti. Segnaposto: {flusso} {numero} {cod_servizio} {gruppo}
+nome_file_unico: "{flusso}_TOT.pdf"
+nome_file_singolo: "{flusso}_{numero}.pdf"
+nome_file_gruppo: "{flusso}_{gruppo}.pdf"
+
+fronte_retro: true          # aggiunge una pagina bianca se una bolletta ha pagine dispari
+stampa_bollettino: true     # pagina con il bollettino postale quando previsto
+lavorazione: "158"          # numero lavorazione stampato nella zona postale
