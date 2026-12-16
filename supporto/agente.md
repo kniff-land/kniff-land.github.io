@@ -30,7 +30,7 @@ Casi noti:
 
 **PDND – voucher rifiutato (ERR-PDND-401 / 400 invalid_client).** Cause: chiave privata o kid non corrispondenti alla chiave pubblica caricata sul client PDND, client id sbagliato, ora del server sbagliata. Passi: verificare in Impostazioni → Ente, PDND e licenza che client id e kid coincidano con l'area riservata PDND; ricaricare la chiave pubblica (scaricabile dall'app) se è stata rigenerata; controllare che l'ora del server sia sincronizzata (NTP).
 
-**PDND – finalità non attiva o sbagliata (ERR-PDND-403).** La finalità (purposeId) del servizio non è attiva nell'ambiente usato, o è di un altro e-service. Passi: in PDND controllare che la finalità sia "attiva" nell'ambiente giusto (collaudo o produzione) e copiarne l'id corretto nelle impostazioni dell'app.
+**PDND – finalità non attiva o sbagliata (ERR-PDND-403).** La finalità (purposeId) del servizio non è attiva nell'ambiente usato, o è di un altro e-service. Passi: in PDND controllare che la finalità sia «attiva» nell'ambiente giusto (collaudo o produzione) e copiarne l'id corretto nelle impostazioni dell'app.
 
 **Collaudo e produzione confusi.** L'accordo di fruizione vale per un ambiente. Se funziona in collaudo e non in produzione (o il contrario), controllare il selettore d'ambiente in alto nell'app e che in PDND esistano accordo e finalità per quell'ambiente.
 
@@ -38,7 +38,7 @@ Casi noti:
 
 **Soglia giornaliera raggiunta (ERR-LIMITE).** Ogni servizio ha un numero massimo di richieste al giorno. Le interrogazioni ripartono il giorno dopo; i lotti in pausa riprendono da soli.
 
-**Lotto CSV rifiutato o fermo.** Cause: colonne non riconosciute, separatore diverso da quello atteso, codifica del file non UTF-8, più di 9.000 righe. Passi: salvare il file come CSV UTF-8, controllare le intestazioni delle colonne, dividere i file grandi. Un lotto "in pausa per limite" riprende da solo.
+**Lotto CSV rifiutato o fermo.** Cause: colonne non riconosciute, separatore diverso da quello atteso, codifica del file non UTF-8, più di 9.000 righe. Passi: salvare il file come CSV UTF-8, controllare le intestazioni delle colonne, dividere i file grandi. Un lotto «in pausa per limite» riprende da solo.
 
 **Secondo fattore – codice rifiutato.** Quasi sempre l'ora del telefono o del server non è corretta: attivare l'ora automatica sul telefono e la sincronizzazione NTP sul server. Dopo troppi tentativi l'utente resta bloccato per un periodo; un amministratore può azzerare il secondo fattore dalla scheda dell'utente. Chi ha perso il telefono usa un codice di emergenza.
 
@@ -46,7 +46,7 @@ Casi noti:
 
 **Licenza in scadenza o scaduta.** Trenta giorni prima compare un avviso; dopo la scadenza l'app funziona ancora 15 giorni, poi blocca le nuove interrogazioni. Il nuovo codice si inserisce da Impostazioni. Per il rinnovo serve la scheda.
 
-**Certificato HTTPS scaduto o sbagliato.** Il browser avvisa o l'app non parte. Sostituire i file nella cartella config\tls con lo stesso nome e riavviare l'app.
+**Certificato HTTPS scaduto o sbagliato.** Il browser avvisa o l'app non parte. Sostituire i file nella cartella tls dentro config con lo stesso nome e riavviare l'app.
 
 **L'app non si apre / servizio fermo.** Guardare l'ultimo file nella cartella logs. Cause frequenti: porta già occupata da un altro programma, certificato o password del .pfx sbagliati. Riavvio: su Windows Utilità di pianificazione → ANPR → Termina / Esegui; su Linux sudo systemctl restart anpr.
 

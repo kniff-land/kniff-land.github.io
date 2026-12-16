@@ -15,11 +15,23 @@
 //   FIRMA              (secret)  una stringa casuale lunga, per firmare le sessioni
 //   ORIGINE            indirizzo del sito, es. https://kniff-land.github.io
 //   BUDGET_CENT        facoltativo: tetto di spesa per sessione in centesimi di dollaro (predefinito 300 = 3 $)
+//   LIMITE             consigliato: binding "Rate limiting" di Cloudflare per avvio e
+//                      risposte (10 richieste ogni 60 secondi per indirizzo IP)
+//   LIMITE_STATO       consigliato: binding "Rate limiting" per la lettura delle risposte,
+//                      che la pagina chiede ogni 2-3 secondi (60 ogni 60 secondi)
 // Vedi supporto/GUIDA.md.
+//
+// Sicurezza (NIS2): il Worker rifiuta di partire se ORIGINE, FIRMA, chiave o id
+// mancano; le sessioni scadono dopo DURATA_ORE; i tentativi di licenza sbagliati
+// e le richieste troppo grandi sono respinti; nei log non finiscono licenze,
+// descrizioni o file, solo codici di stato.
 
 const API = "https://api.anthropic.com/v1";
 const MAX_FILE = 200_000; // caratteri del file del problema
 const MAX_TESTO = 4_000; // caratteri di un messaggio
+const MAX_CORPO = 300_000; // byte di una richiesta
+const DURATA_ORE = 8; // validità del permesso di sessione dato alla pagina
+const MAX_MESSAGGI = 30; // messaggi del tecnico per sessione
 
 // Codice fiscale, anche con omocodia (cifre sostituite da lettere).
 const CF = /\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]\b/gi;
@@ -57,6 +69,20 @@ class Errore extends Error {
 
 // --- firma della sessione: chi non ha aperto la sessione non può leggerla ---
 
+function controllaConfigurazione(env) {
+  const manca = ["ANTHROPIC_API_KEY", "AGENT_ID", "ENVIRONMENT_ID", "LICENZE", "FIRMA", "ORIGINE"].filter((k) => !env[k]);
+  if (manca.length) throw new Errore(500, `configurazione incompleta: ${manca.join(", ")}`);
+  if (String(env.FIRMA).length < 32) throw new Errore(500, "FIRMA troppo corta (servono almeno 32 caratteri)");
+}
+
+function uguali(a, b) {
+  a = String(a);
+  b = String(b);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
 async function chiave(env) {
   return crypto.subtle.importKey(
     "raw",
@@ -72,13 +98,18 @@ async function firma(env, sessione) {
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// Il permesso dato alla pagina è "scadenza.firma": la firma copre id e scadenza.
+async function permesso(env, sessione) {
+  const scadenza = Date.now() + DURATA_ORE * 3600_000;
+  return `${scadenza}.${await firma(env, `${sessione}|${scadenza}`)}`;
+}
+
 async function controllaFirma(env, sessione, token) {
   if (typeof sessione !== "string" || !/^[\w-]{4,100}$/.test(sessione)) throw new Errore(400, "Sessione non valida");
-  const attesa = await firma(env, sessione);
-  if (typeof token !== "string" || token.length !== attesa.length) throw new Errore(403, "Sessione non riconosciuta");
-  let diff = 0;
-  for (let i = 0; i < attesa.length; i++) diff |= attesa.charCodeAt(i) ^ token.charCodeAt(i);
-  if (diff !== 0) throw new Errore(403, "Sessione non riconosciuta");
+  const [scadenza, sig] = String(token || "").split(".");
+  if (!/^\d{13}$/.test(scadenza || "") || !sig) throw new Errore(403, "Sessione non riconosciuta");
+  if (!uguali(sig, await firma(env, `${sessione}|${scadenza}`))) throw new Errore(403, "Sessione non riconosciuta");
+  if (Number(scadenza) < Date.now()) throw new Errore(403, "Sessione scaduta: ricarica la pagina e riparti");
 }
 
 function controllaLicenza(env, licenza) {
@@ -86,7 +117,8 @@ function controllaLicenza(env, licenza) {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (!licenza || !ammesse.includes(String(licenza).trim())) {
+  const data = String(licenza || "").trim();
+  if (!data || !ammesse.some((l) => uguali(l, data))) {
     throw new Errore(403, "Numero di licenza non riconosciuto");
   }
 }
@@ -112,7 +144,7 @@ async function avvia(env, dati) {
   if (file) parti.push(`File del problema (${oscura(String(dati.nomeFile || "senza nome")).slice(0, 120)}):\n<file>\n${file}\n</file>`);
   await invia(env, sessione.id, parti.join("\n\n"));
 
-  return { sessione: sessione.id, token: await firma(env, sessione.id) };
+  return { sessione: sessione.id, token: await permesso(env, sessione.id) };
 }
 
 async function invia(env, sessione, testo) {
@@ -125,13 +157,15 @@ async function rispondi(env, dati) {
   await controllaFirma(env, dati.sessione, dati.token);
   const testo = oscura(String(dati.testo || "").slice(0, MAX_TESTO)).trim();
   if (!testo) throw new Errore(400, "Messaggio vuoto");
+  const { utente } = await stato(env, dati, { soloConteggio: true });
+  if (utente >= MAX_MESSAGGI) throw new Errore(400, "Questa conversazione è troppo lunga: apri una scheda");
   await invia(env, dati.sessione, testo);
   return { ok: true };
 }
 
 // Legge tutti gli eventi della sessione e restituisce i messaggi dell'agente
 // e se il suo turno è finito.
-async function stato(env, dati) {
+async function stato(env, dati, { soloConteggio = false } = {}) {
   await controllaFirma(env, dati.sessione, dati.token);
   const eventi = [];
   let pagina = null;
@@ -175,6 +209,7 @@ async function stato(env, dati) {
       }
     }
   }
+  if (soloConteggio) return { utente: utenti.size };
   if (daNegare.length && !finito) {
     await api(env, "POST", `/sessions/${dati.sessione}/events`, {
       events: daNegare.map((id) => ({ type: "user.tool_confirmation", tool_use_id: id, result: "deny" })),
@@ -187,11 +222,24 @@ async function stato(env, dati) {
 
 function cors(env) {
   return {
-    "access-control-allow-origin": env.ORIGINE || "*",
+    "access-control-allow-origin": env.ORIGINE || "null",
     "access-control-allow-methods": "POST, OPTIONS",
     "access-control-allow-headers": "content-type",
+    "access-control-max-age": "600",
     vary: "origin",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "strict-transport-security": "max-age=31536000",
   };
+}
+
+// Limite di richieste per indirizzo IP (binding "Rate limiting" di Cloudflare, se presente).
+async function controllaLimite(limite, request) {
+  if (!limite?.limit) return;
+  const ip = request.headers.get("cf-connecting-ip") || "sconosciuto";
+  const { success } = await limite.limit({ key: ip });
+  if (!success) throw new Errore(429, "Troppe richieste: aspetta un minuto e riprova");
 }
 
 export default {
@@ -201,20 +249,31 @@ export default {
     const json = (corpo, stato = 200) =>
       new Response(JSON.stringify(corpo), { status: stato, headers: { ...intestazioni, "content-type": "application/json" } });
 
-    if (request.method !== "POST") return json({ errore: "Usare POST" }, 405);
-    if (env.ORIGINE && request.headers.get("origin") !== env.ORIGINE) return json({ errore: "Origine non ammessa" }, 403);
-
     try {
-      const dati = await request.json();
+      controllaConfigurazione(env);
+      if (request.method !== "POST") return json({ errore: "Usare POST" }, 405);
+      if (request.headers.get("origin") !== env.ORIGINE) return json({ errore: "Origine non ammessa" }, 403);
+      if (!(request.headers.get("content-type") || "").startsWith("application/json")) return json({ errore: "Formato non ammesso" }, 415);
+      const corpo = await request.text();
+      if (corpo.length > MAX_CORPO) return json({ errore: "Richiesta troppo grande" }, 413);
+
+      let dati;
+      try {
+        dati = JSON.parse(corpo);
+      } catch {
+        return json({ errore: "Richiesta non valida" }, 400);
+      }
       const azioni = { avvia, rispondi, stato };
-      const azione = azioni[dati.azione];
+      const azione = Object.hasOwn(azioni, dati?.azione) ? azioni[dati.azione] : null;
       if (!azione) return json({ errore: "Azione sconosciuta" }, 400);
+      // "stato" viene chiamato spesso dalla pagina: ha un limite a parte, più largo.
+      await controllaLimite(dati.azione === "stato" ? env.LIMITE_STATO : env.LIMITE, request);
       return json(await azione(env, dati));
     } catch (err) {
       const stato = err instanceof Errore ? err.stato : 500;
-      // Il dettaglio resta nei log del Worker; alla pagina va un messaggio semplice.
-      console.log("errore", stato, err.message);
-      const pubblico = stato === 403 || stato === 400 ? err.message : "Il servizio non risponde. Riprova tra poco o apri una scheda.";
+      // Nei log solo il codice e un messaggio tecnico breve, mai licenze, testi o file.
+      console.log(JSON.stringify({ evento: "errore", stato, messaggio: String(err.message).slice(0, 200) }));
+      const pubblico = [400, 403, 413, 429].includes(stato) ? err.message : "Il servizio non risponde. Riprova tra poco o apri una scheda.";
       return json({ errore: pubblico }, stato);
     }
   },

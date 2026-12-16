@@ -23,16 +23,27 @@ La pagina non contiene segreti: la chiave API sta solo nel Worker.
 | Nome | Tipo | Valore |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Secret | la chiave del punto 1.3 |
-| `AGENT_ID` | Text | `agent_…` |
-| `ENVIRONMENT_ID` | Text | `env_…` |
+| `AGENT_ID` | Text | `agent_01N8T2RidrCH552GeaZbWbGy` (già creato il 16/12/2026) |
+| `ENVIRONMENT_ID` | Text | `env_01KAnxm7frwZDNzXxih4CGki` (già creato il 16/12/2026) |
 | `LICENZE` | Secret | numeri di licenza ammessi, separati da virgola |
-| `FIRMA` | Secret | una stringa casuale lunga (es. 40 caratteri) |
+| `FIRMA` | Secret | una stringa casuale di almeno 32 caratteri (il Worker non parte se è più corta) |
 | `ORIGINE` | Text | `https://kniff-land.github.io` |
 | `BUDGET_CENT` | Text | facoltativo, tetto per conversazione in centesimi di dollaro (predefinito 300) |
 
-4. Se l'indirizzo del Worker non è `https://kniff-support.kniff.workers.dev`, aggiornare `API_URL` in `support.html`.
+4. Settings → Bindings → Add → Rate limiting (consigliato, protegge da tentativi ripetuti e abusi):
+   - `LIMITE`: 10 richieste ogni 60 secondi (avvio e risposte);
+   - `LIMITE_STATO`: 60 richieste ogni 60 secondi (la pagina legge le risposte ogni 2-3 secondi).
+5. Se l'indirizzo del Worker non è `https://kniff-support.kniff.workers.dev`, aggiornare `API_URL` in `support.html`.
 
 Quando si rilascia una licenza nuova, aggiungerne il numero a `LICENZE`.
+
+## Sicurezza (NIS2)
+
+- Il Worker non parte se manca una variabile obbligatoria o se `FIRMA` è corta; accetta solo POST JSON dall'origine `ORIGINE`, fino a 300 KB.
+- Il permesso di sessione dato alla pagina scade dopo 8 ore ed è firmato (HMAC-SHA256); massimo 30 messaggi per conversazione.
+- Nei log del Worker finiscono solo codice di stato e messaggio tecnico, mai licenze, descrizioni o file.
+- `support.html` ha una Content-Security-Policy con l'impronta (hash) dello script e dello stile: **se si modificano lo script o lo stile della pagina, bisogna ricalcolare gli hash**, altrimenti la pagina smette di funzionare.
+- Chiave API: una sola, solo nel workspace "Supporto ANPR", solo come Secret del Worker; da ruotare se si sospetta una fuga.
 
 ## 3. Modulo per le schede
 
