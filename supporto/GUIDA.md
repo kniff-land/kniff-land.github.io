@@ -65,7 +65,16 @@ Il Correttore lavora verso l'obiettivo di `supporto/officina/obiettivo.md` (10 c
 
 Ambiente `officina-anpr`: cloud, rete limitata, **solo i gestori di pacchetti** (serve `npm ci`), nessun altro host, nessun MCP.
 
-Creazione in Console: prima Diagnosi e Revisore, poi nel JSON del Correttore si sostituiscono `ID_DIAGNOSI` e `ID_REVISORE` con i loro id.
+Creazione in Console: prima Diagnosi e Revisore, poi il Correttore. Il generatore della pagina "Crea" non accetta il campo `multiagent`: si crea il Correttore senza, poi nella sua pagina (Configurazione → Multiagente) si accende **Subagenti**, si toglie "Può definire agenti propri" e si aggiungono Diagnosi e Revisore come agenti salvati. Nel JSON in `supporto/officina/correttore.json` gli id sono segnaposto (`ID_DIAGNOSI`, `ID_REVISORE`).
+
+Creati il 18/12/2026 nell'area di lavoro "Supporto ANPR":
+
+| Cosa | Id |
+|---|---|
+| Ambiente `officina-anpr` | `env_01W5y8bLV1K6YucwBR4FFKuP` |
+| Officina ANPR - Diagnosi | `agent_017vouafPRzjjseUxngi4G4C` |
+| Officina ANPR - Revisore NIS2 | `agent_017vouaffNSy5CyohwhEcDob` |
+| Officina ANPR - Correttore | `agent_01SwmfrzooMrn5TSq7VZqKy8` |
 
 Da aggiungere al Worker:
 
