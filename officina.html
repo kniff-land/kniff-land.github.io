@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kniff – Officina</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CQgogXvgvonK2bfYwrYRJYS4eo8U47PE6N6r2Iy03n8='; style-src 'sha256-boWyqmZ9GilX7UwN3qepuhiDeTvbJ7Nyzp9WaKK9v9E='; connect-src https://kniff-support.kniff.workers.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{
+  --bg:#f4f6f8; --ink:#1f252b; --muted:#5d6873; --card:#ffffff; --line:#dde3e9;
+  --accent:#3a6f94; --accent-ink:#ffffff; --soft:#e8edf2;
+  --warn:#8a5a00; --warn-soft:#fff3d6; --ok:#3f7d4e; --ok-soft:#e8f0e4; --err:#a33a2c; --err-soft:#fbe9e6;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#14181c; --ink:#e8edf2; --muted:#98a3ad; --card:#1c2228; --line:#2d363e;
+        --accent:#7fb3d9; --accent-ink:#0d1013; --soft:#252d35;
+        --warn:#f0c46a; --warn-soft:#2e2615; --ok:#6fb584; --ok-soft:#1c2a22; --err:#f08c7e; --err-soft:#2e1c19;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+a{color:var(--accent)}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-weight:800;font-size:1.35rem;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.logo span{color:var(--accent)}
+.logo small{font-weight:500;font-size:.8rem;color:var(--muted);letter-spacing:0}
+header nav a{color:var(--muted);text-decoration:none;font-size:.95rem}
+main{padding:40px 0 60px}
+.eyebrow{color:var(--accent);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
+h1{font-size:clamp(1.8rem,4.5vw,2.6rem);line-height:1.15;letter-spacing:-.02em;margin:10px 0 8px}
+.lead{color:var(--muted);margin:0 0 26px;max-width:36em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+label{display:block;font-weight:600;margin:0 0 6px}
+.hint{display:block;font-weight:400;color:var(--muted);font-size:.88rem}
+input[type=text],textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;padding:10px 12px}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{min-height:110px;resize:vertical}
+.field{margin:0 0 18px}
+.file{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.file input{font:inherit;font-size:.95rem;max-width:100%}
+.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:12px 22px;border-radius:10px;font:inherit;font-weight:600;text-decoration:none;border:0;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.second{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.note{font-size:.88rem;border-radius:10px;padding:10px 12px;margin:14px 0 0}
+.note.info{background:var(--soft);color:var(--muted)}
+.note.warn{background:var(--warn-soft);color:var(--warn)}
+.note.ok{background:var(--ok-soft);color:var(--ok)}
+.note.err{background:var(--err-soft);color:var(--err)}
+.hidden{display:none!important}
+
+.chat{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.log{padding:18px;max-height:min(60vh,560px);overflow-y:auto}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot{background:var(--soft);border-bottom-left-radius:4px}
+.msg.me{background:var(--accent);color:var(--accent-ink);margin-left:auto;border-bottom-right-radius:4px}
+.msg.wait{color:var(--muted);font-style:italic}
+.scheda{border:1.5px solid var(--warn);background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:14px;margin:0 0 10px}
+.scheda b{color:var(--warn)}
+.scheda pre{white-space:pre-wrap;font:inherit;font-size:.93rem;margin:8px 0 12px}
+.bar{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.bar input{flex:1;min-width:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.actions .muted{color:var(--muted);font-size:.88rem}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:.88rem}
+.esiti{margin:14px 0 0;padding:0;list-style:none}
+.esiti li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:.93rem;white-space:pre-wrap}
+.esiti li b{text-transform:uppercase;font-size:.8rem;letter-spacing:.05em}
+.files{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;padding:10px 12px}
+.spazio{margin-top:22px}
+.spazio-piccolo{margin-top:14px}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.85rem}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="./">Kniff<span>.</span> <small>Officina</small></a>
+    <nav><a href="support.html">Supporto</a></nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="eyebrow">Riservato · App ANPR</div>
+    <h1>Officina</h1>
+    <p class="lead">Da una scheda del supporto a una patch provata. Gli agenti lavorano su una copia del codice nel cloud, con il simulatore ANPR e dati finti: non toccano né il tuo computer né i server degli enti. La patch arriva qui da scaricare e la approvi tu.</p>
+
+    <form id="avvio" class="card" autocomplete="off">
+      <div class="field">
+        <label for="chiave">Chiave dell'officina <span class="hint">Resta solo in questa pagina, non viene salvata.</span></label>
+        <input type="password" id="chiave" required minlength="32" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="titolo">Titolo breve <span class="hint">Facoltativo, es. "Lotto CSV fermo dopo aggiornamento".</span></label>
+        <input type="text" id="titolo" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="scheda">Testo della scheda <span class="hint">Incolla il riassunto [SCHEDA] arrivato dal supporto, con le tue note.</span></label>
+        <textarea id="scheda" required maxlength="8000"></textarea>
+      </div>
+      <div class="field">
+        <label for="file">Report anomalie <span class="hint">Facoltativo. File di testo fino a 200 KB.</span></label>
+        <div class="file"><input type="file" id="file" accept=".json,.txt,.log,text/plain,application/json"></div>
+      </div>
+      <button class="btn" id="avvia" type="submit">Avvia correzione</button>
+      <p class="note info">Una correzione costa di solito qualche dollaro, con un tetto fisso per ogni avvio. Gli agenti non possono pubblicare nulla: il codice su GitHub è in sola lettura per loro.</p>
+      <p id="errore" class="note err hidden" role="alert"></p>
+    </form>
+
+    <section id="lavoro" class="card hidden spazio" aria-live="polite">
+      <label>Stato</label>
+      <p id="stato" class="note info">In avvio…</p>
+      <p class="hint mono" id="idSessione"></p>
+      <ul class="esiti" id="esiti"></ul>
+      <div class="files" id="files"></div>
+      <details class="spazio-piccolo"><summary>Messaggi degli agenti</summary><div class="log" id="log"></div></details>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 Kniff</div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var API_URL = 'https://kniff-support.kniff.workers.dev';
+  var CF = /\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]\b/gi;
+  var $ = function(id){ return document.getElementById(id); };
+  var chiave = '', sessione = null, token = null, timer = null, testoReport = '';
+
+  var ESITI = {satisfied:'obiettivo raggiunto', needs_revision:'da rivedere', max_iterations_reached:'giri finiti', failed:'non riuscito'};
+  function oscura(t){ return String(t || '').replace(CF, '[CF OSCURATO]'); }
+  function chiama(corpo){
+    corpo.chiave = chiave;
+    return fetch(API_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo)})
+      .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.errore || 'Errore'); return j; }); });
+  }
+  function errore(m){ var e=$('errore'); e.textContent=m; e.classList.toggle('hidden', !m); }
+  function stato(m, tipo){ var s=$('stato'); s.textContent=m; s.className='note '+(tipo||'info'); }
+
+  $('file').addEventListener('change', function(){
+    testoReport = '';
+    var f = this.files[0];
+    if(!f) return;
+    if(f.size > 200000){ errore('Il report supera 200 KB.'); this.value=''; return; }
+    f.text().then(function(t){ testoReport = oscura(t); errore(''); });
+  });
+
+  $('avvio').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    errore('');
+    chiave = $('chiave').value;
+    var b = $('avvia'); b.disabled = true;
+    chiama({azione:'officina_avvia', titolo: oscura($('titolo').value), scheda: oscura($('scheda').value), report: testoReport})
+      .then(function(r){
+        sessione = r.sessione; token = r.token;
+        $('chiave').value = '';
+        $('lavoro').classList.remove('hidden');
+        $('idSessione').textContent = 'Sessione ' + sessione + ' (la trovi anche nella Console, area Supporto ANPR)';
+        stato('Gli agenti sono al lavoro: diagnosi, correzione, prove e revisione. Può volerci da qualche minuto a mezz\'ora.');
+        controlla();
+      })
+      .catch(function(e){ errore(e.message); b.disabled = false; });
+  });
+
+  function controlla(){
+    chiama({azione:'officina_stato', sessione: sessione, token: token})
+      .then(function(r){
+        var log = $('log'); log.textContent = '';
+        (r.messaggi || []).forEach(function(m){ var p=document.createElement('p'); p.className='msg bot'; p.textContent=m; log.appendChild(p); });
+        var es = $('esiti'); es.textContent = '';
+        (r.valutazioni || []).forEach(function(v){
+          var li=document.createElement('li'); var b=document.createElement('b');
+          b.textContent = 'Giro ' + ((v.giro||0)+1) + ': ' + (ESITI[v.esito] || v.esito); li.appendChild(b);
+          li.appendChild(document.createTextNode('\n' + v.spiegazione)); es.appendChild(li);
+        });
+        if(!r.finito){ timer = setTimeout(controlla, 10000); return; }
+        var ultimo = (r.valutazioni || []).slice(-1)[0];
+        var ok = ultimo && ultimo.esito === 'satisfied';
+        stato(ok ? 'Fatto: l\'obiettivo è raggiunto. Scarica rapporto e patch qui sotto.' : 'Lavoro finito senza raggiungere tutto l\'obiettivo: leggi il rapporto.', ok ? 'ok' : 'warn');
+        mostraFile(r.file || []);
+      })
+      .catch(function(e){ stato(e.message, 'err'); timer = setTimeout(controlla, 20000); });
+  }
+
+  function mostraFile(lista){
+    var box = $('files'); box.textContent = '';
+    if(!lista.length){ var p=document.createElement('span'); p.className='hint'; p.textContent='Nessun file ancora: riprova tra qualche secondo o guardala nella Console.'; box.appendChild(p); return; }
+    lista.forEach(function(f){
+      var b = document.createElement('button'); b.type='button'; b.className='btn second';
+      b.textContent = 'Scarica ' + f.nome;
+      b.addEventListener('click', function(){
+        chiama({azione:'officina_file', sessione: sessione, token: token, id: f.id}).then(function(r){
+          var url = URL.createObjectURL(new Blob([r.contenuto], {type:'text/plain;charset=utf-8'}));
+          var a = document.createElement('a'); a.href = url; a.download = f.nome; document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+        }).catch(function(e){ stato(e.message, 'err'); });
+      });
+      box.appendChild(b);
+    });
+  }
+})();
+</script>
+</body>
+</html>

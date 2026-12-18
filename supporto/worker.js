@@ -19,7 +19,15 @@
 //                      risposte (10 richieste ogni 60 secondi per indirizzo IP)
 //   LIMITE_STATO       consigliato: binding "Rate limiting" per la lettura delle risposte,
 //                      che la pagina chiede ogni 2-3 secondi (60 ogni 60 secondi)
-// Vedi supporto/GUIDA.md.
+//
+// Officina (facoltativa: senza queste variabili le azioni "officina_*" sono spente):
+//   OFFICINA_CHIAVE     (secret)  chiave che solo Simone conosce, almeno 32 caratteri
+//   CORRETTORE_ID       id dell'agente "Officina ANPR - Correttore"
+//   OFFICINA_ENV_ID     id dell'ambiente dell'officina (con npm)
+//   GITHUB_TOKEN        (secret)  token GitHub in SOLA LETTURA sul repository dell'app
+//   REPO_URL            facoltativo, predefinito https://github.com/terrasmn-ai/anpr-webapp
+//   OFFICINA_BUDGET_CENT facoltativo, tetto per correzione in centesimi (predefinito 1500 = 15 $)
+// Vedi supporto/GUIDA.md e supporto/officina/.
 //
 // Sicurezza (NIS2): il Worker rifiuta di partire se ORIGINE, FIRMA, chiave o id
 // mancano; le sessioni scadono dopo DURATA_ORE; i tentativi di licenza sbagliati
@@ -32,6 +40,20 @@ const MAX_TESTO = 4_000; // caratteri di un messaggio
 const MAX_CORPO = 300_000; // byte di una richiesta
 const DURATA_ORE = 8; // validità del permesso di sessione dato alla pagina
 const MAX_MESSAGGI = 30; // messaggi del tecnico per sessione
+const MAX_FILE_OFFICINA = 1_000_000; // byte di un file scaricato dall'officina
+
+// Rubrica del valutatore: è il "goal" che il Correttore deve raggiungere (copia di supporto/officina/obiettivo.md).
+const OBIETTIVO = `Il lavoro è finito quando TUTTI i criteri sono veri. Ogni criterio si verifica da solo.
+1. Esiste /mnt/session/outputs/rapporto.md con: sintomo, causa con almeno un riferimento file:riga, decisione (patch oppure "non è un guasto del programma").
+2. Se la decisione è "non è un guasto del programma": il rapporto spiega perché e dà all'ente passi concreti; non esiste patch.diff. In questo caso i criteri 3-9 non si applicano.
+3. Esiste /mnt/session/outputs/patch.diff, non vuoto, prodotto da git diff main nel repository.
+4. La patch aggiunge o modifica almeno un test che riproduce il guasto; il rapporto dice che quel test falliva prima della correzione e passa dopo.
+5. npm test passa senza test saltati, disattivati o rimossi; il rapporto riporta il numero di test passati.
+6. npx tsc --noEmit termina senza errori ed npx eslint sui file cambiati non segnala errori.
+7. La patch non aggiunge chiamate di rete verso servizi diversi da PDND e ANPR, né nuove dipendenze non motivate.
+8. La patch e il rapporto non contengono codici fiscali, nomi o altri dati personali, né chiavi o segreti.
+9. Il verdetto del Revisore NIS2 è APPROVATA o APPROVATA CON NOTE, ed è riportato nel rapporto.
+10. CHANGELOG.md ha una voce per la correzione sotto "Non ancora rilasciato".`;
 
 // Codice fiscale, anche con omocodia (cifre sostituite da lettere).
 const CF = /\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]\b/gi;
@@ -49,7 +71,7 @@ function headersApi(env) {
   };
 }
 
-async function api(env, metodo, percorso, corpo) {
+async function api(env, metodo, percorso, corpo, { testo: comeTesto = false } = {}) {
   const r = await fetch(API + percorso, {
     method: metodo,
     headers: headersApi(env),
@@ -57,6 +79,7 @@ async function api(env, metodo, percorso, corpo) {
   });
   const testo = await r.text();
   if (!r.ok) throw new Errore(502, `API ${r.status}: ${testo.slice(0, 300)}`);
+  if (comeTesto) return testo;
   return testo ? JSON.parse(testo) : {};
 }
 
@@ -178,6 +201,7 @@ async function stato(env, dati, { soloConteggio = false } = {}) {
   }
 
   const messaggi = [];
+  const valutazioni = [];
   let finito = false;
   let fine = null;
   const utenti = new Set();
@@ -192,6 +216,8 @@ async function stato(env, dati, { soloConteggio = false } = {}) {
     } else if (e.type === "user.message") {
       utenti.add(e.id);
       finito = false;
+    } else if (e.type === "span.outcome_evaluation_end") {
+      valutazioni.push({ giro: e.iteration, esito: e.result, spiegazione: String(e.explanation || "").slice(0, 2000) });
     } else if (e.type === "session.status_running") {
       finito = false;
     } else if (e.type === "session.status_terminated") {
@@ -215,7 +241,79 @@ async function stato(env, dati, { soloConteggio = false } = {}) {
       events: daNegare.map((id) => ({ type: "user.tool_confirmation", tool_use_id: id, result: "deny" })),
     }).catch(() => {});
   }
-  return { messaggi, finito, fine, utente: utenti.size };
+  return { messaggi, finito, fine, utente: utenti.size, valutazioni };
+}
+
+// --- officina: solo per chi ha OFFICINA_CHIAVE ---
+
+function controllaOfficina(env, dati) {
+  const pronta = env.OFFICINA_CHIAVE && String(env.OFFICINA_CHIAVE).length >= 32 && env.CORRETTORE_ID && env.OFFICINA_ENV_ID && env.GITHUB_TOKEN;
+  if (!pronta) throw new Errore(403, "Officina non configurata");
+  if (!uguali(String(dati.chiave || ""), env.OFFICINA_CHIAVE)) throw new Errore(403, "Chiave dell'officina non valida");
+}
+
+async function officinaAvvia(env, dati) {
+  controllaOfficina(env, dati);
+  const scheda = oscura(String(dati.scheda || "").slice(0, MAX_TESTO * 2)).trim();
+  const report = oscura(String(dati.report || "").slice(0, MAX_FILE));
+  if (!scheda) throw new Errore(400, "Incolla il testo della scheda");
+  const titolo = oscura(String(dati.titolo || scheda.split("\n")[0])).slice(0, 80);
+
+  const budget = String(parseInt(env.OFFICINA_BUDGET_CENT || "1500", 10) || 1500);
+  const sessione = await api(env, "POST", "/sessions", {
+    agent: env.CORRETTORE_ID,
+    environment_id: env.OFFICINA_ENV_ID,
+    title: `Officina - ${titolo}`,
+    budget: { type: "limit", max_list_cost: { amount: budget, currency: "USD" } },
+    resources: [
+      {
+        type: "github_repository",
+        url: env.REPO_URL || "https://github.com/terrasmn-ai/anpr-webapp",
+        authorization_token: env.GITHUB_TOKEN,
+        mount_path: "/workspace/anpr-webapp",
+      },
+    ],
+  });
+
+  const parti = [`Scheda del supporto:\n${scheda}`];
+  if (report) parti.push(`Report anomalie:\n<file>\n${report}\n</file>`);
+  await api(env, "POST", `/sessions/${sessione.id}/events`, {
+    events: [
+      { type: "user.message", content: [{ type: "text", text: parti.join("\n\n") }] },
+      {
+        type: "user.define_outcome",
+        description: "Dalla scheda e dal report anomalie qui sopra, arriva alla diagnosi e, se è un guasto del programma, a una patch provata, seguendo le tue istruzioni.",
+        rubric: { type: "text", content: OBIETTIVO },
+        max_iterations: 3,
+      },
+    ],
+  });
+  return { sessione: sessione.id, token: await permesso(env, sessione.id) };
+}
+
+async function officinaStato(env, dati) {
+  controllaOfficina(env, dati);
+  const s = await stato(env, dati);
+  let file = [];
+  if (s.finito) {
+    const r = await api(env, "GET", `/files?scope_id=${encodeURIComponent(dati.sessione)}&limit=50`);
+    file = (r.data || [])
+      .filter((f) => f.downloadable !== false)
+      .map((f) => ({ id: f.id, nome: f.filename, byte: f.size_bytes }));
+  }
+  return { ...s, file };
+}
+
+async function officinaFile(env, dati) {
+  controllaOfficina(env, dati);
+  await controllaFirma(env, dati.sessione, dati.token);
+  if (typeof dati.id !== "string" || !/^[\w-]{4,100}$/.test(dati.id)) throw new Errore(400, "File non valido");
+  // Il file deve appartenere a questa sessione.
+  const r = await api(env, "GET", `/files?scope_id=${encodeURIComponent(dati.sessione)}&limit=50`);
+  if (!(r.data || []).some((f) => f.id === dati.id)) throw new Errore(403, "File non di questa sessione");
+  const testo = await api(env, "GET", `/files/${dati.id}/content`, null, { testo: true });
+  if (testo.length > MAX_FILE_OFFICINA) throw new Errore(413, "File troppo grande: scaricalo dalla Console");
+  return { contenuto: testo };
 }
 
 // --- HTTP ---
@@ -263,11 +361,11 @@ export default {
       } catch {
         return json({ errore: "Richiesta non valida" }, 400);
       }
-      const azioni = { avvia, rispondi, stato };
+      const azioni = { avvia, rispondi, stato, officina_avvia: officinaAvvia, officina_stato: officinaStato, officina_file: officinaFile };
       const azione = Object.hasOwn(azioni, dati?.azione) ? azioni[dati.azione] : null;
       if (!azione) return json({ errore: "Azione sconosciuta" }, 400);
       // "stato" viene chiamato spesso dalla pagina: ha un limite a parte, più largo.
-      await controllaLimite(dati.azione === "stato" ? env.LIMITE_STATO : env.LIMITE, request);
+      await controllaLimite(dati.azione === "stato" || dati.azione === "officina_stato" ? env.LIMITE_STATO : env.LIMITE, request);
       return json(await azione(env, dati));
     } catch (err) {
       const stato = err instanceof Errore ? err.stato : 500;
