@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kniff – Officina</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CQgogXvgvonK2bfYwrYRJYS4eo8U47PE6N6r2Iy03n8='; style-src 'sha256-boWyqmZ9GilX7UwN3qepuhiDeTvbJ7Nyzp9WaKK9v9E='; connect-src https://kniff-support.kniff.workers.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PtKt/hrv4/ZB15w9YRN7Sa8IhhUHLIb0kDfZiRnum1Q='; style-src 'sha256-boWyqmZ9GilX7UwN3qepuhiDeTvbJ7Nyzp9WaKK9v9E='; connect-src https://kniff-support.kniff.workers.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <style>
@@ -164,6 +164,7 @@ input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:10p
         $('chiave').value = '';
         $('lavoro').classList.remove('hidden');
         $('idSessione').textContent = 'Sessione ' + sessione + ' (la trovi anche nella Console, area Supporto ANPR)';
+        $('lavoro').scrollIntoView({behavior:'smooth', block:'start'});
         stato('Gli agenti sono al lavoro: diagnosi, correzione, prove e revisione. Può volerci da qualche minuto a mezz\'ora.');
         controlla();
       })
@@ -184,7 +185,7 @@ input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:10p
         if(!r.finito){ timer = setTimeout(controlla, 10000); return; }
         var ultimo = (r.valutazioni || []).slice(-1)[0];
         var ok = ultimo && ultimo.esito === 'satisfied';
-        stato(ok ? 'Fatto: l\'obiettivo è raggiunto. Scarica rapporto e patch qui sotto.' : 'Lavoro finito senza raggiungere tutto l\'obiettivo: leggi il rapporto.', ok ? 'ok' : 'warn');
+        stato(ok ? 'Fatto: l\'obiettivo è raggiunto. Scarica i file qui sotto (se non è un guasto del programma c\'è solo il rapporto).' : 'Lavoro finito senza raggiungere tutto l\'obiettivo: leggi il rapporto.', ok ? 'ok' : 'warn');
         mostraFile(r.file || []);
       })
       .catch(function(e){ stato(e.message, 'err'); timer = setTimeout(controlla, 20000); });
