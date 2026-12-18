@@ -49,6 +49,44 @@ Quando si rilascia una licenza nuova, aggiungerne il numero a `LICENZE`.
 
 Oggi il pulsante "Apri una scheda" usa il modulo Google dei contatti del sito, con il riassunto nel primo campo. Meglio creare un modulo dedicato (campi: licenza, riassunto, contatto del tecnico) e mettere link e id del campo in `SCHEDA_URL` e `SCHEDA_CAMPO` in `support.html`.
 
+## 4. Officina (dalla scheda alla patch)
+
+`officina.html` è una pagina riservata a Simone (non è collegata dal sito e non va indicizzata). Dopo una scheda la si apre, si incollano scheda e report anomalie e si preme **Avvia correzione**. Non parte mai da sola.
+
+Tre agenti nell'area di lavoro "Supporto ANPR", configurazioni in `supporto/officina/`:
+
+| Agente | Modello | Strumenti | Compito |
+|---|---|---|---|
+| Officina ANPR - Diagnosi | Opus 5.5 | read, glob, grep | trova la causa nel codice (file:riga), dice se è un guasto o configurazione |
+| Officina ANPR - Revisore NIS2 | Sonnet 5.5 | read, glob, grep, bash | controlla la patch con la lista NIS2, verdetto APPROVATA / CON NOTE / DA RIFARE |
+| Officina ANPR - Correttore | Opus 5.5 | bash, read, write, edit, glob, grep | capo: chiama gli altri due, scrive prima il test che fallisce, poi la correzione, esegue test, tsc ed eslint con `ANPR_MODE=mock` |
+
+Il Correttore lavora verso l'obiettivo di `supporto/officina/obiettivo.md` (10 criteri, al massimo 3 giri di verifica). Alla fine lascia `patch.diff` e `rapporto.md`, che si scaricano dalla pagina.
+
+Ambiente `officina-anpr`: cloud, rete limitata, **solo i gestori di pacchetti** (serve `npm ci`), nessun altro host, nessun MCP.
+
+Creazione in Console: prima Diagnosi e Revisore, poi nel JSON del Correttore si sostituiscono `ID_DIAGNOSI` e `ID_REVISORE` con i loro id.
+
+Da aggiungere al Worker:
+
+| Nome | Tipo | Valore |
+|---|---|---|
+| `CORRETTORE_ID` | variabile | id dell'agente Correttore |
+| `OFFICINA_ENV_ID` | variabile | id dell'ambiente `officina-anpr` |
+| `OFFICINA_BUDGET_CENT` | variabile | tetto di spesa per avvio in centesimi (predefinito 1500) |
+| `REPO_URL` | variabile | facoltativa, predefinito `https://github.com/terrasmn-ai/anpr-webapp` |
+| `OFFICINA_CHIAVE` | **secret** | almeno 32 caratteri casuali; è la "chiave dell'officina" che si scrive nella pagina |
+| `GITHUB_TOKEN` | **secret** | token GitHub *fine-grained*, solo repository `anpr-webapp`, permesso **Contents: Read-only**, scadenza 90 giorni |
+
+Senza queste voci il Worker risponde "Officina non configurata" e il supporto normale continua a funzionare.
+
+Sicurezza:
+- Il token GitHub non entra mai nel contenitore degli agenti: Anthropic lo usa solo per clonare. È in sola lettura, quindi gli agenti non possono fare push né aprire PR.
+- Le prove girano nel cloud con il simulatore ANPR e un database vuoto: niente chiavi PDND, niente dati di cittadini, nessun contatto con il computer di Simone o con i server degli enti.
+- La patch arriva come file: Simone la mette su un ramo `patch/…`, apre la PR, la prova con `prova-ramo.bat` e solo dopo la unisce e la pubblica.
+- Pagina e Worker oscurano i codici fiscali. La chiave dell'officina resta solo in memoria nella pagina.
+- Per `officina.html` vale la stessa regola degli hash CSP: dopo ogni modifica eseguire `python3 supporto/aggiorna-csp.py`.
+
 ## Privacy
 
 - La pagina oscura i codici fiscali nel browser prima dell'invio, e il Worker li oscura di nuovo.
