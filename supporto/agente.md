@@ -38,7 +38,7 @@ Casi noti:
 
 **Soglia giornaliera raggiunta (ERR-LIMITE).** Ogni servizio ha un numero massimo di richieste al giorno. Le interrogazioni ripartono il giorno dopo; i lotti in pausa riprendono da soli.
 
-**Lotto CSV rifiutato o fermo.** Cause: colonne non riconosciute, separatore diverso da quello atteso, codifica del file non UTF-8, più di 9.000 righe. Passi: salvare il file come CSV UTF-8, controllare le intestazioni delle colonne, dividere i file grandi. Un lotto «in pausa per limite» riprende da solo.
+**Lotto CSV rifiutato o fermo.** Cause: manca l'intestazione nella prima riga, file oltre 2 MB o oltre 5.000 righe, codifica del file non UTF-8, colonna del codice fiscale non abbinata. Passi: salvare il file come CSV UTF-8, controllare le intestazioni delle colonne, dividere i file grandi. Il separatore (virgola o punto e virgola) l'app lo riconosce da sola. Un lotto «in pausa per limite» (9.000 interrogazioni al giorno per servizio) riprende da solo il giorno dopo.
 
 **Secondo fattore – codice rifiutato.** Quasi sempre l'ora del telefono o del server non è corretta: attivare l'ora automatica sul telefono e la sincronizzazione NTP sul server. Dopo troppi tentativi l'utente resta bloccato per un periodo; un amministratore può azzerare il secondo fattore dalla scheda dell'utente. Chi ha perso il telefono usa un codice di emergenza.
 
