@@ -57,7 +57,7 @@ Tre agenti nell'area di lavoro "Supporto ANPR", configurazioni in `supporto/offi
 
 | Agente | Modello | Strumenti | Compito |
 |---|---|---|---|
-| Officina ANPR - Diagnosi | Opus 5.5 | read, glob, grep | trova la causa nel codice (file:riga), dice se è un guasto o configurazione |
+| Officina ANPR - Diagnosi | Sonnet 5.5 | read, glob, grep | unico agente che esplora il codice: trova la causa (file:riga), dice se è un guasto o configurazione |
 | Officina ANPR - Revisore NIS2 | Sonnet 5.5 | read, glob, grep, bash | controlla la patch con la lista NIS2, verdetto APPROVATA / CON NOTE / DA RIFARE |
 | Officina ANPR - Correttore | Opus 5.5 | bash, read, write, edit, glob, grep | capo: chiama gli altri due, scrive prima il test che fallisce, poi la correzione, esegue test, tsc ed eslint con `ANPR_MODE=mock` |
 
