@@ -7,3 +7,6 @@ __pycache__/
 # mai dati reali dei clienti nel repository
 flussi/
 *.pdf
+# chiave API Anthropic e altri segreti: mai nel repository
+.env
+.env.*
