@@ -1,17 +1,14 @@
 @echo off
 REM Installazione (una sola volta). Serve Python 3.10 o superiore.
+REM Se Windows blocca questo file, segui invece i comandi a mano del README.
 cd /d "%~dp0"
-python -m venv .venv || goto errore
-call .venv\Scripts\activate.bat
-python -m pip install --upgrade pip
-pip install -r requirements.txt || goto errore
-python -m playwright install chromium || goto errore
+py -m venv .venv || goto errore
+.venv\Scripts\python -m pip install -r requirements.txt || goto errore
 echo.
-echo Installazione completata. Prova con:
-echo   stampa anteprima --flusso esempi\FAT_GPL_ESEMPIO --numero 05058713
+echo Installazione completata.
 pause
 exit /b 0
 :errore
-echo Installazione NON riuscita: controlla che Python sia installato e nel PATH.
+echo Installazione NON riuscita: controlla che Python sia installato.
 pause
 exit /b 1

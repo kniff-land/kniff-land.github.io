@@ -128,7 +128,7 @@ class Strumenti:
         """Cambia un'impostazione di config/stampa.yaml (modalita, raggruppa_per, ordina_per, filtro, ...)."""
         consentite = {"modalita", "raggruppa_per", "ordina_per", "filtro", "nome_file_unico", "nome_file_singolo",
                       "nome_file_gruppo", "fronte_retro", "stampa_bollettino", "motore_pdf", "cartella_output",
-                      "template", "lavorazione"}
+                      "template", "lavorazione", "browser"}
         if chiave not in consentite:
             raise ErroreStrumento(f"impostazione non modificabile: {chiave}. Ammesse: {sorted(consentite)}")
         if chiave == "modalita" and valore not in ("unico", "singolo", "gruppi"):

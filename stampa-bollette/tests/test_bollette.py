@@ -115,7 +115,6 @@ def test_anonimizzazione_mantiene_colonne(progetto, tmp_path):
 
 
 def test_pdf(progetto):
-    pytest.importorskip("playwright")
     try:
         r = progetto.genera(progetto.radice / "esempi" / "FAT_GPL_ESEMPIO", modalita="gruppi",
                             raggruppa_per="pagamento.tipo")
